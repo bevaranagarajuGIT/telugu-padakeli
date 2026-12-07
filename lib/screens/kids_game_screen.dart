@@ -283,6 +283,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
       _storage?.completeActivity('practice:${_currentLevel.name}');
       setState(() {
         _isLevelComplete = true;
+        _freshCompletion = true;
         _isAdvancing = false;
       });
       _save();
@@ -306,6 +307,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
     if (!_isLevelComplete) return;
     setState(() {
       _isLevelComplete = false;
+      _freshCompletion = false;
       _levelIndex++;
       _index = 0;
       _hasScored = false;
@@ -422,12 +424,22 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 720),
                     child: _isLevelComplete
-                        ? _levelCompletion()
+                        ? AnswerCharacterCelebration(
+                            key: ValueKey(
+                              'practice-level-complete-$_levelIndex',
+                            ),
+                            animate: _freshCompletion,
+                            child: _levelCompletion(),
+                          )
                         : _isComplete
-                        ? Focus(
-                            focusNode: _headingFocus,
-                            includeSemantics: false,
-                            child: _completion(),
+                        ? AnswerCharacterCelebration(
+                            key: const ValueKey('practice-complete'),
+                            animate: _freshCompletion,
+                            child: Focus(
+                              focusNode: _headingFocus,
+                              includeSemantics: false,
+                              child: _completion(),
+                            ),
                           )
                         : Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -727,7 +739,12 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
                         onPressed: _isAdvancing
                             ? null
                             : () {
-                                setState(() => _selectedAnswer = option);
+                                setState(() {
+                                  _selectedAnswer = option;
+                                  _message = null;
+                                  _wasCorrect = null;
+                                  _feedbackRevision++;
+                                });
                                 _save();
                               },
                         style:

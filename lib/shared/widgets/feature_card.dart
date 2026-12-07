@@ -25,6 +25,7 @@ class FeatureCard extends StatefulWidget {
     this.artwork,
     this.status,
     this.gradient,
+    this.expandArtwork = false,
     super.key,
   });
 
@@ -37,6 +38,7 @@ class FeatureCard extends StatefulWidget {
   final FeatureCardArtwork? artwork;
   final String? status;
   final Gradient? gradient;
+  final bool expandArtwork;
 
   @override
   State<FeatureCard> createState() => _FeatureCardState();
@@ -51,6 +53,32 @@ class _FeatureCardState extends State<FeatureCard> {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final border = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
+    );
+    final artwork = SizedBox(
+      height: 104,
+      child: widget.artwork == null
+          ? Icon(widget.icon, size: 48, color: widget.foreground)
+          : Image.asset(
+              widget.artwork!.asset,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              cacheWidth: 456,
+            ),
+    );
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.expandArtwork) Expanded(child: artwork) else artwork,
+        const SizedBox(height: 8),
+        PremiumTeluguText(
+          widget.title,
+          style: textTheme.titleMedium?.copyWith(
+            fontSize: (textTheme.bodyLarge?.fontSize ?? 16) * 1.125,
+            color: widget.foreground,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
     return AnimatedScale(
       scale: _pressed && !reducedMotion ? 0.975 : 1,
@@ -99,36 +127,10 @@ class _FeatureCardState extends State<FeatureCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(
-                            height: 104,
-                            child: widget.artwork == null
-                                ? Icon(
-                                    widget.icon,
-                                    size: 48,
-                                    color: widget.foreground,
-                                  )
-                                : Image.asset(
-                                    widget.artwork!.asset,
-                                    fit: BoxFit.contain,
-                                    excludeFromSemantics: true,
-                                    cacheWidth: 456,
-                                  ),
-                          ),
-                          const SizedBox(height: 8),
-                          PremiumTeluguText(
-                            widget.title,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontSize:
-                                  (textTheme.bodyLarge?.fontSize ?? 16) * 1.125,
-                              color: widget.foreground,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                      if (widget.expandArtwork)
+                        Expanded(child: heading)
+                      else
+                        heading,
                       const SizedBox(height: 2),
                       Row(
                         children: [

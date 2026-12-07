@@ -39,247 +39,284 @@ class HomeScreen extends StatelessWidget {
       backgroundColor: theme.brightness == Brightness.dark
           ? AppColors.darkBackground
           : Colors.white,
-      body: SingleChildScrollView(
-        key: const PageStorageKey('home-scroll'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppHeader(onSettings: onSettings, celebrating: hasActivePuzzle),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (storageNotice != null) ...[
-                        MaterialBanner(
-                          content: Text(storageNotice!),
-                          actions: [
-                            TextButton(
-                              onPressed: onSettings,
-                              child: const Text('Settings / వివరాలు'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      if (hasActivePuzzle || hasSavedLearning) ...[
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [AppColors.actionBlue, Color(0xFF006DE8)],
-                            ),
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: FilledButton.icon(
-                            key: const ValueKey('home-resume'),
-                            onPressed: onResume ?? onClassic,
-                            icon: const Icon(
-                              Icons.play_arrow_rounded,
-                              size: 36,
-                            ),
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(48, 72),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 10,
-                              ),
-                              backgroundColor: Colors.transparent,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                            ),
-                            label: Row(
-                              children: [
-                                Expanded(
-                                  child: KidsLearningText.control(
-                                    'కొనసాగించండి',
-                                    english:
-                                        hasActivePuzzle && !hasSavedLearning
-                                        ? 'Resume Classic'
-                                        : 'Resume learning',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      color: Colors.white,
-                                      fontSize:
-                                          (theme
-                                                  .textTheme
-                                                  .bodyLarge
-                                                  ?.fontSize ??
-                                              16) *
-                                          1.25,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    englishStyle: theme.textTheme.bodyLarge
-                                        ?.copyWith(
-                                          fontFamily: 'Roboto',
-                                          color: Colors.white,
-                                        ),
-                                    center: true,
-                                  ),
+      body: LayoutBuilder(
+        builder: (context, viewport) {
+          final contentWidth = viewport.maxWidth.clamp(0, 760) - 24;
+          final large =
+              MediaQuery.textScalerOf(
+                context,
+              ).scale(theme.textTheme.bodyLarge?.fontSize ?? 16) >
+              18;
+          final stacked = contentWidth < 340 || large;
+          final expandArtwork = !stacked && viewport.maxWidth < 600;
+          final primary = _primaryActions(expandArtwork: expandArtwork);
+          return CustomScrollView(
+            key: const PageStorageKey('home-scroll'),
+            slivers: [
+              SliverToBoxAdapter(
+                child: AppHeader(
+                  onSettings: onSettings,
+                  celebrating: hasActivePuzzle,
+                ),
+              ),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (storageNotice != null) ...[
+                            MaterialBanner(
+                              content: Text(storageNotice!),
+                              actions: [
+                                TextButton(
+                                  onPressed: onSettings,
+                                  child: const Text('Settings / వివరాలు'),
                                 ),
-                                const Icon(Icons.chevron_right_rounded),
                               ],
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final primary = [
-                            FeatureCard(
-                              key: const ValueKey('home-classic'),
-                              title: 'పదకేళి ఆడండి',
-                              subtitle: 'Classic Padakeli',
-                              icon: Icons.grid_on_rounded,
-                              artwork: FeatureCardArtwork.crossword,
-                              background: const Color(0xFF873AF2),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF914CF4), Color(0xFF6426D6)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
+                            const SizedBox(height: 12),
+                          ],
+                          if (hasActivePuzzle || hasSavedLearning) ...[
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    AppColors.actionBlue,
+                                    Color(0xFF006DE8),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(22),
                               ),
-                              foreground: Colors.white,
-                              onTap: onClassic,
-                            ),
-                            FeatureCard(
-                              key: const ValueKey('home-learn'),
-                              title: 'చిన్నారుల ఆటలు',
-                              subtitle: 'Play & Learn',
-                              icon: Icons.child_care_rounded,
-                              artwork: FeatureCardArtwork.learn,
-                              background: AppColors.orange,
-                              gradient: const LinearGradient(
-                                colors: [
-                                  Color(0xFFFF9C18),
-                                  Color(0xFFFF8A00),
-                                  Color(0xFFB95100),
-                                  Color(0xFFB95100),
-                                ],
-                                stops: [0, 0.48, 0.60, 1],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
+                              child: FilledButton.icon(
+                                key: const ValueKey('home-resume'),
+                                onPressed: onResume ?? onClassic,
+                                icon: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 36,
+                                ),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(48, 72),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 10,
+                                  ),
+                                  backgroundColor: Colors.transparent,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                ),
+                                label: Row(
+                                  children: [
+                                    Expanded(
+                                      child: KidsLearningText.control(
+                                        'కొనసాగించండి',
+                                        english:
+                                            hasActivePuzzle && !hasSavedLearning
+                                            ? 'Resume Classic'
+                                            : 'Resume learning',
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
+                                              color: Colors.white,
+                                              fontSize:
+                                                  (theme
+                                                          .textTheme
+                                                          .bodyLarge
+                                                          ?.fontSize ??
+                                                      16) *
+                                                  1.25,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                        englishStyle: theme.textTheme.bodyLarge
+                                            ?.copyWith(
+                                              fontFamily: 'Roboto',
+                                              color: Colors.white,
+                                            ),
+                                        center: true,
+                                      ),
+                                    ),
+                                    const Icon(Icons.chevron_right_rounded),
+                                  ],
+                                ),
                               ),
-                              foreground: Colors.white,
-                              onTap: onLearn,
                             ),
-                          ];
-                          final large =
-                              MediaQuery.textScalerOf(context).scale(
-                                theme.textTheme.bodyLarge?.fontSize ?? 16,
-                              ) >
-                              18;
-                          if (constraints.maxWidth < 340 || large) {
-                            return Column(
+                            const SizedBox(height: 12),
+                          ],
+                          if (expandArtwork)
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxHeight: 300,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: primary.first),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: primary.last),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else if (stacked)
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 primary.first,
                                 const SizedBox(height: 12),
                                 primary.last,
                               ],
-                            );
-                          }
-                          return IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(child: primary.first),
-                                const SizedBox(width: 12),
-                                Expanded(child: primary.last),
-                              ],
+                            )
+                          else
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: primary.first),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: primary.last),
+                                ],
+                              ),
                             ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      if (onRiddles != null) ...[
-                        _secondary(
-                          context,
-                          keyName: 'home-riddles',
-                          title: 'పొడుపు కథలు',
-                          english: 'Telugu Riddles',
-                          artwork: HomeArtwork.riddles,
-                          background: AppColors.teal,
-                          foreground: AppColors.ink,
-                          riddles: true,
-                          onTap: onRiddles!,
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final shortcuts = [
+                          const SizedBox(height: 12),
+                          if (onRiddles != null) ...[
                             _secondary(
                               context,
-                              keyName: 'home-daily',
-                              title: 'నేటి పదకేళి',
-                              english: 'Daily Puzzle',
-                              artwork: HomeArtwork.daily,
-                              background: theme.colorScheme.primaryContainer,
-                              foreground: theme.colorScheme.onPrimaryContainer,
-                              onTap: onDaily ?? onClassic,
-                              compact: true,
+                              keyName: 'home-riddles',
+                              title: 'పొడుపు కథలు',
+                              english: 'Telugu Riddles',
+                              artwork: HomeArtwork.riddles,
+                              background: AppColors.teal,
+                              foreground: AppColors.ink,
+                              riddles: true,
+                              onTap: onRiddles!,
                             ),
-                            _secondary(
-                              context,
-                              keyName: 'home-progress',
-                              title: 'నా పురోగతి',
-                              english: 'My Progress',
-                              artwork: HomeArtwork.progress,
-                              background: theme.colorScheme.primaryContainer,
-                              foreground: theme.colorScheme.onPrimaryContainer,
-                              onTap: onProgress,
-                              compact: true,
-                            ),
-                          ];
-                          final large =
-                              MediaQuery.textScalerOf(context).scale(
-                                theme.textTheme.bodyLarge?.fontSize ?? 16,
-                              ) >
-                              18;
-                          if (constraints.maxWidth < 340 || large) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                shortcuts.first,
-                                const SizedBox(height: 12),
-                                shortcuts.last,
-                              ],
-                            );
-                          }
-                          return IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(child: shortcuts.first),
-                                const SizedBox(width: 12),
-                                Expanded(child: shortcuts.last),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                      if (!hasActivePuzzle && !hasSavedLearning)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Text(
-                            'ఆటను ప్రారంభించండి. ఇక్కడి నుంచే కొనసాగించవచ్చు.\n'
-                            'Start an activity. Your place will be saved here.',
-                            style: theme.textTheme.bodyMedium,
+                            const SizedBox(height: 12),
+                          ],
+                          Builder(
+                            builder: (context) {
+                              final shortcuts = [
+                                _secondary(
+                                  context,
+                                  keyName: 'home-daily',
+                                  title: 'నేటి పదకేళి',
+                                  english: 'Daily Puzzle',
+                                  artwork: HomeArtwork.daily,
+                                  background:
+                                      theme.colorScheme.primaryContainer,
+                                  foreground:
+                                      theme.colorScheme.onPrimaryContainer,
+                                  onTap: onDaily ?? onClassic,
+                                  compact: true,
+                                ),
+                                _secondary(
+                                  context,
+                                  keyName: 'home-progress',
+                                  title: 'నా పురోగతి',
+                                  english: 'My Progress',
+                                  artwork: HomeArtwork.progress,
+                                  background:
+                                      theme.colorScheme.primaryContainer,
+                                  foreground:
+                                      theme.colorScheme.onPrimaryContainer,
+                                  onTap: onProgress,
+                                  compact: true,
+                                ),
+                              ];
+                              if (stacked) {
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    shortcuts.first,
+                                    const SizedBox(height: 12),
+                                    shortcuts.last,
+                                  ],
+                                );
+                              }
+                              return IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: shortcuts.first),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: shortcuts.last),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                    ],
+                          if (!hasActivePuzzle && !hasSavedLearning)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: Text(
+                                'ఆటను ప్రారంభించండి. ఇక్కడి నుంచే కొనసాగించవచ్చు.\n'
+                                'Start an activity. Your place will be saved here.',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  List<Widget> _primaryActions({required bool expandArtwork}) {
+    return [
+      FeatureCard(
+        key: const ValueKey('home-classic'),
+        title: 'పదకేళి ఆడండి',
+        subtitle: 'Classic Padakeli',
+        icon: Icons.grid_on_rounded,
+        artwork: FeatureCardArtwork.crossword,
+        expandArtwork: expandArtwork,
+        background: const Color(0xFF873AF2),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF914CF4), Color(0xFF6426D6)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        foreground: Colors.white,
+        onTap: onClassic,
+      ),
+      FeatureCard(
+        key: const ValueKey('home-learn'),
+        title: 'చిన్నారుల ఆటలు',
+        subtitle: 'Play & Learn',
+        icon: Icons.child_care_rounded,
+        artwork: FeatureCardArtwork.learn,
+        expandArtwork: expandArtwork,
+        background: AppColors.orange,
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFFF9C18),
+            Color(0xFFFF8A00),
+            Color(0xFFB95100),
+            Color(0xFFB95100),
+          ],
+          stops: [0, 0.48, 0.60, 1],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        foreground: Colors.white,
+        onTap: onLearn,
+      ),
+    ];
   }
 
   Widget _secondary(

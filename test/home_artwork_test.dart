@@ -258,7 +258,9 @@ void main() {
             expect(opened.last, action);
             expect(tester.takeException(), isNull);
           }
-          await tester.ensureVisible(find.byTooltip('Settings'));
+          await tester.ensureVisible(
+            find.byTooltip('Settings', skipOffstage: false),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Settings'));
           expect(opened.last, 'settings');

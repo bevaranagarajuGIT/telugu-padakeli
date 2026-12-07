@@ -100,6 +100,7 @@ class PadakeliSplashScreen extends StatelessWidget {
                           ),
                         ),
                         child: Stack(
+                          alignment: Alignment.topCenter,
                           children: [
                             const Positioned(
                               bottom: 0,

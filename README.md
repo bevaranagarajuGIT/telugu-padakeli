@@ -35,6 +35,10 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   resume preserves the current screen. Existing illustration credits remain.
 - Home prioritizes Classic, Kids and a real saved Resume action. Daily Puzzle
   and My Progress are compact secondary destinations, not placeholders.
+  On taller phones, the main activity artwork uses spare vertical space rather
+  than leaving a large empty area above navigation. Smaller screens, saved
+  Resume content and enlarged text retain natural scrolling; switching themes
+  preserves layout and in-progress answers.
 - Classic has 50 local puzzles with 275 clues across all five difficulties:
   ten each of Beginner, Easy, Medium, Hard and Expert. New boards are appended;
   all previously available boards and saved identities are unchanged.
@@ -47,6 +51,8 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   row. Compact spacing retains 48-dp targets; arrow-marked Across/Down chips use
   a strong selected state, and the letter palette repeats the current direction
   and clue number so it stays clear when the board is scrolled out of view.
+  Expert Across sorts the unique letter choices in Telugu alphabetical order;
+  Down and the other difficulties retain their existing palette order.
   Across uses muted blue and Down muted violet, matching each selected direction
   button to its active clue with white text and an arrow in both themes.
   Unselected direction buttons have a light tint; completed clues retain
@@ -64,7 +70,12 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   warning visible with full-width Cancel and violet Restart controls.
   Daily completion uses the same padded success layout, with separate Telugu
   and English headings, a saved-date label, and a primary Next level action
-  above Practice again and Home. Next level opens the board immediately after
+  above Practice again and Home. Fresh completions in Classic, Daily, Riddles,
+  children's activities and Original Practice share the Hanuman popup before
+  their existing completion choices. Reduce Motion skips the popup, and reopening
+  a saved completion does not replay it. Replay can celebrate again without
+  duplicating rewards.
+  Next level opens the board immediately after
   the completed puzzle (8/10 goes to 9/10), advancing difficulty after 10/10.
   It continues in Classic rather than resuming an unrelated board; previous
   Classic saves are checkpointed before switching. The final board has no
@@ -79,9 +90,11 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   Labeled gold Hint and violet Actions buttons replace ambiguous top-bar icons;
   Actions opens a scrollable sheet for Clear word and confirmed Restart.
   Clear letter and Backspace remain beside the palette with rich gold/violet
-  icon buttons, brief press feedback, equal normal-text targets and a large-text stacked
-  layout. Reduced motion disables the press animation; editing behavior is
-  unchanged.
+  icon buttons: an eraser for Clear letter and a left arrow for Backspace, not
+  matching cross symbols. Long-press help explains selected-cell erasing versus
+  Backspace's previous-cell behavior. Brief press feedback, equal normal-text
+  targets and a large-text stacked layout remain; reduced motion disables the
+  press animation. Editing behavior is unchanged.
   Classic adapts to each board's occupied rows and columns, with readable cells
   rather than shrinking letters to fit. Phones use spaced, vertically scrollable
   board/clue/input sections; wide windows place the board beside the controls.
@@ -106,7 +119,12 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   only solved riddles and never changes progress. The pilot does not award stars.
   Riddle progress has its own saved section; Classic, Kids, and existing rewards
   are preserved. Edited content invalidates only that riddle's old solution.
-  Completion highlights answer review above the final riddle. Review uses
+  Completion replaces the finished question and disabled choices with a focused
+  Hanuman result screen, while keeping the final answer's explanation available.
+  Next level stays in the bottom action area, or Review answers after the final
+  level. Review and Play again remain available without changing saved progress;
+  reopened completions keep Hanuman visible without replaying the animation.
+  Review uses
   numbered question/answer/explanation panels and keeps Done visible while
   scrolling; enlarged text wraps without hiding that exit action.
   The drafts form a sequential twenty-level adventure. The original nine levels
@@ -160,6 +178,11 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   answer targets remain at least 48 logical pixels.
   Checking an answer automatically reveals the full feedback panel, including
   retry and missing-answer prompts, and respects reduced-motion settings.
+  Learn's Check answer stays disabled until a choice is selected or every
+  word-builder tile is placed. Empty or partial answers are not marked wrong
+  and do not count as submitted checks; reopening an older incomplete attempt
+  clears its invalid retry feedback. Changing a Practice selection clears the
+  previous feedback until the new selection is checked.
   Its completed level stays visible until Next level is tapped; this checkpoint
   survives reopening. Question/level changes return the scroll position to the top.
   Choice-based Kids games and original practice use balanced, shuffled answer
@@ -181,6 +204,9 @@ Diagnostic failures never block gameplay or change learning/recovery data.
   underneath the footer. Completion resets
   scroll position, focuses and announces its heading, keeps Hanuman visible,
   pins the main continuation, and leaves Replay/Return in the scrollable result.
+- Shared Telugu text adds a font-relative word gap (0.1 em beyond the font's
+  natural space), scaling with app/system text size without spreading aksharas
+  or changing answer text. English helper spacing is unchanged.
 - English Helper adds translations beneath Telugu. Navigation/action controls
   remain bilingual regardless of Helper. Normal, large and extra-large app fonts
   compose with independent system text scaling. Light/dark themes, keyboard

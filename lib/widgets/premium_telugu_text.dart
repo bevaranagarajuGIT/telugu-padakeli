@@ -18,17 +18,18 @@ class PremiumTeluguText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveStyle = DefaultTextStyle.of(context).style
-        .merge(style)
-        .copyWith(
-          fontFamily: fontFamily,
-          fontFamilyFallback: const ['Roboto'],
-          height: lineHeight,
-          leadingDistribution: TextLeadingDistribution.even,
-          letterSpacing: 0,
-        );
+    final baseStyle = DefaultTextStyle.of(context).style.merge(style);
+    final fontSize = baseStyle.fontSize ?? 16;
     final textScaler = MediaQuery.textScalerOf(context);
-    final fontSize = effectiveStyle.fontSize ?? 16;
+    final effectiveStyle = baseStyle.copyWith(
+      fontFamily: fontFamily,
+      fontFamilyFallback: const ['Roboto'],
+      height: lineHeight,
+      leadingDistribution: TextLeadingDistribution.even,
+      letterSpacing: 0,
+      // Flutter scales font sizes, but not word spacing.
+      wordSpacing: textScaler.scale(fontSize) * 0.1,
+    );
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: textScaler.scale(fontSize) * 0.1),

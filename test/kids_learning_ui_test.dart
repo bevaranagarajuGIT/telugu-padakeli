@@ -579,6 +579,12 @@ void main() {
         await tester.pump(Duration(milliseconds: finishDelay));
         expect(find.text('Finish activity'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('learning-next')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const ValueKey('answer-hanuman-artwork')),
+          findsOneWidget,
+        );
         await tester.pumpAndSettle();
         expect(session.complete, isTrue);
         expect(
@@ -874,8 +880,63 @@ void main() {
     },
   );
 
+  for (final type in [KidsActivityType.completion, KidsActivityType.meaning]) {
+    testWidgets(
+      '$type requires a choice and resets validation for each question',
+      (tester) async {
+        final settings = AppSettingsController();
+        final session = KidsActivitySession(
+          activities.firstWhere((activity) => activity.type == type),
+          () {},
+        );
+        addTearDown(settings.dispose);
+        addTearDown(session.dispose);
+        await tester.pumpWidget(
+          _host(KidsActivityScreen(session: session), settings),
+        );
+        await tester.pumpAndSettle();
+        final check = find.byKey(const ValueKey('learning-check'));
+        expect(tester.widget<FilledButton>(check).onPressed, isNull);
+        await _tap(tester, check);
+        expect(find.byKey(const ValueKey('learning-retry')), findsNothing);
+        final wrong = session.question.choices.firstWhere(
+          (choice) => choice.telugu != session.question.answer,
+        );
+        await _tap(
+          tester,
+          find.byKey(ValueKey('learning-choice-${wrong.telugu}')),
+        );
+        final staleCheck = tester.widget<FilledButton>(check).onPressed!;
+        session.clearAttempt();
+        staleCheck();
+        await tester.pumpAndSettle();
+        expect(session.answerState, KidsAnswerState.ready);
+        expect(tester.widget<FilledButton>(check).onPressed, isNull);
+        await _tap(
+          tester,
+          find.byKey(ValueKey('learning-choice-${wrong.telugu}')),
+        );
+        await _tap(tester, check);
+        expect(find.byKey(const ValueKey('learning-retry')), findsOneWidget);
+        await _tap(
+          tester,
+          find.byKey(ValueKey('learning-choice-${session.question.answer}')),
+        );
+        expect(find.byKey(const ValueKey('learning-retry')), findsNothing);
+        await _tap(tester, check);
+        expect(session.score, 1);
+        await _tap(tester, find.byKey(const ValueKey('learning-next')));
+        expect(session.index, 1);
+        expect(tester.widget<FilledButton>(check).onPressed, isNull);
+        expect(find.byKey(const ValueKey('learning-retry')), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
   testWidgets(
-    'builder exposes undo, reset, correct full sequence and no partial success',
+    'builder exposes undo, reset, correct full sequence and no partial validation',
     (tester) async {
       final settings = AppSettingsController();
       final session = KidsActivitySession(
@@ -888,8 +949,15 @@ void main() {
         _host(KidsActivityScreen(session: session), settings),
       );
       await _tap(tester, find.byKey(const ValueKey('learning-tile-2')));
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const ValueKey('learning-check')))
+            .onPressed,
+        isNull,
+      );
       await _tap(tester, find.byKey(const ValueKey('learning-check')));
-      expect(find.byKey(const ValueKey('learning-retry')), findsOneWidget);
+      expect(find.byKey(const ValueKey('learning-retry')), findsNothing);
+      expect(session.answerState, KidsAnswerState.ready);
       expect(session.score, 0);
       await _tap(tester, find.byKey(const ValueKey('learning-undo')));
       expect(session.selectedTiles, isEmpty);
@@ -899,9 +967,26 @@ void main() {
       for (final i in [2, 0, 1]) {
         await _tap(tester, find.byKey(ValueKey('learning-tile-$i')));
       }
+      final check = find.byKey(const ValueKey('learning-check'));
+      expect(tester.widget<FilledButton>(check).onPressed, isNotNull);
+      tester
+          .widget<InputChip>(find.byKey(const ValueKey('learning-selected-1')))
+          .onDeleted!();
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(check).onPressed, isNull);
+      await _tap(tester, check);
+      expect(find.byKey(const ValueKey('learning-retry')), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('learning-tile-1')));
+      await _tap(tester, find.byKey(const ValueKey('learning-undo')));
+      expect(tester.widget<FilledButton>(check).onPressed, isNull);
+      await _tap(tester, find.byKey(const ValueKey('learning-tile-1')));
       await _tap(tester, find.byKey(const ValueKey('learning-check')));
       expect(session.score, 1);
       expect(find.byKey(const ValueKey('learning-correct')), findsOneWidget);
+      session.restart();
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(check).onPressed, isNull);
+      expect(find.byKey(const ValueKey('learning-correct')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

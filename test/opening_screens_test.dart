@@ -358,6 +358,45 @@ void main() {
     });
   }
 
+  for (final error in [null, 'యాప్ తెరవడం సాధ్యం కాలేదు.']) {
+    testWidgets(
+      'Splash centers ${error == null ? 'loading' : 'retry'} content on wide phones',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(1),
+            home: PadakeliSplashScreen(
+              error: error,
+              onRetry: () {},
+              animateEntrance: false,
+            ),
+          ),
+        );
+        await tester.pump();
+        final message = find.text(
+          error ?? 'తెలుగు పదాలతో ఆడుతూ నేర్చుకుందాం...',
+        );
+        expect(tester.getCenter(message).dx, closeTo(215, 0.01));
+        expect(
+          tester
+              .getCenter(
+                error == null
+                    ? find.byType(CircularProgressIndicator)
+                    : find.byType(FilledButton),
+              )
+              .dx,
+          closeTo(215, 0.01),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
   for (final (width, height, appScale, systemScale) in [
     (320.0, 568.0, 1.0, 1.0),
     (390.0, 844.0, 1.0, 1.0),
@@ -395,7 +434,18 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(tester.getSize(find.byType(OpeningScenery)).width, width);
           expect(tester.getSize(find.byType(OpeningPaperPanel)).width, width);
-          if (!splash) {
+          if (splash) {
+            expect(
+              tester
+                  .getCenter(find.text('తెలుగు పదాలతో ఆడుతూ నేర్చుకుందాం...'))
+                  .dx,
+              closeTo(width / 2, 0.01),
+            );
+            expect(
+              tester.getCenter(find.byIcon(Icons.hourglass_bottom_rounded)).dx,
+              closeTo(width / 2, 0.01),
+            );
+          } else {
             final skip = tester.getRect(
               find.byKey(const ValueKey('onboarding-skip')),
             );

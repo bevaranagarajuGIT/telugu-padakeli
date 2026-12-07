@@ -62,6 +62,75 @@ void main() {
   );
 
   for (final scale in [1.0, 2.0, 3.2]) {
+    testWidgets(
+      'Telugu word gaps grow without spreading aksharas at ${scale}x',
+      (tester) async {
+        const sentence = 'పెంపుడు జంతువులలో ఒకటి';
+        const fontSize = 20.0;
+        final scaler = TextScaler.linear(scale);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: scaler),
+              child: const Scaffold(
+                body: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: PremiumTeluguText(
+                    sentence,
+                    style: TextStyle(fontSize: fontSize),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byType(PremiumTeluguText),
+            matching: find.byType(RichText),
+          ),
+        );
+        final baseline = TextPainter(
+          text: TextSpan(
+            text: sentence,
+            style: paragraph.text.style!.copyWith(wordSpacing: 0),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          locale: const Locale('te'),
+        )..layout();
+        addTearDown(baseline.dispose);
+        final firstSpace = sentence.indexOf(' ');
+        final secondSpace = sentence.indexOf(' ', firstSpace + 1);
+        final firstWord = TextSelection(
+          baseOffset: 0,
+          extentOffset: firstSpace,
+        );
+        final secondWord = TextSelection(
+          baseOffset: firstSpace + 1,
+          extentOffset: secondSpace,
+        );
+        final first = paragraph.getBoxesForSelection(firstWord).single;
+        final second = paragraph.getBoxesForSelection(secondWord).single;
+        final baselineFirst = baseline.getBoxesForSelection(firstWord).single;
+        final baselineSecond = baseline.getBoxesForSelection(secondWord).single;
+        final gapIncrease =
+            (second.left - first.right) -
+            (baselineSecond.left - baselineFirst.right);
+        expect(gapIncrease, closeTo(scaler.scale(fontSize * 0.1), 0.05));
+        expect(
+          first.right - first.left,
+          closeTo(baselineFirst.right - baselineFirst.left, 0.05),
+        );
+        expect(
+          second.right - second.left,
+          closeTo(baselineSecond.right - baselineSecond.left, 0.05),
+        );
+        expect(paragraph.text.toPlainText(), sentence);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('Telugu conjuncts wrap without truncation at ${scale}x', (
       tester,
     ) async {
@@ -146,7 +215,7 @@ void main() {
               'Daily Puzzle',
               'My Progress',
             ]) {
-              await tester.ensureVisible(find.text(label));
+              await tester.ensureVisible(find.text(label, skipOffstage: false));
               await tester.pumpAndSettle();
               expect(tester.takeException(), isNull);
               expect(find.text(label).hitTestable(), findsOneWidget);

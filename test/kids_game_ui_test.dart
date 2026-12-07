@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:telugu_padakeli/core/app_settings_controller.dart';
 import 'package:telugu_padakeli/app/theme/app_colors.dart';
 import 'package:telugu_padakeli/core/app_theme.dart';
+import 'package:telugu_padakeli/core/learning_progress.dart';
 import 'helpers/returning_user_app.dart';
 import 'package:telugu_padakeli/screens/kids_game_screen.dart';
 import 'package:telugu_padakeli/services/kids_question_service.dart';
+import 'package:telugu_padakeli/services/learning_store.dart';
 import 'package:telugu_padakeli/shared/widgets/home_artwork.dart';
 import 'package:telugu_padakeli/widgets/premium_telugu_text.dart';
 import 'package:telugu_padakeli/widgets/engagement_motion.dart';
@@ -32,6 +34,144 @@ void main() {
       await loader.load();
     }
   });
+
+  testWidgets(
+    'Practice clears old feedback when choosing an unchecked answer',
+    (tester) async {
+      final settings = AppSettingsController()..setEnglishHelper(true);
+      final storage = LearningProgress(MemoryLearningStore(), autoSave: false);
+      addTearDown(settings.dispose);
+      addTearDown(storage.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: settings),
+            ChangeNotifierProvider.value(value: storage),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(1),
+            home: const KidsGameScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final question = const KidsQuestionService()
+          .getLevels()
+          .first
+          .questions
+          .first;
+      final check = find.byKey(const ValueKey('kids-check-answer'));
+      await tester.ensureVisible(check);
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('kids-feedback-neutral')),
+        findsOneWidget,
+      );
+      expect(storage.attempts, 0);
+      final wrong = question.options.firstWhere(
+        (option) => option != question.answer,
+      );
+      final wrongChoice = find.byKey(ValueKey('kids-answer-$wrong'));
+      await tester.ensureVisible(wrongChoice);
+      await tester.tap(wrongChoice);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('kids-feedback-neutral')), findsNothing);
+      await tester.ensureVisible(check);
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('kids-feedback-error')), findsOneWidget);
+      expect(storage.attempts, 1);
+      final correctChoice = find.byKey(
+        ValueKey('kids-answer-${question.answer}'),
+      );
+      await tester.ensureVisible(correctChoice);
+      await tester.tap(correctChoice);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('kids-feedback-error')), findsNothing);
+      expect(storage.attempts, 1);
+      await tester.ensureVisible(check);
+      await tester.pumpAndSettle();
+      final submit = tester.widget<FilledButton>(check).onPressed!;
+      submit();
+      submit();
+      await tester.pump();
+      expect(storage.attempts, 2);
+      expect(storage.eventuallyCorrect, 1);
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pumpAndSettle();
+      expect(storage.practice['score'], 1);
+      expect(storage.practice['choice'], isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'Practice level and collection completion celebrate reducedMotion=$reducedMotion',
+      (tester) async {
+        final settings = AppSettingsController();
+        addTearDown(settings.dispose);
+        await tester.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: settings,
+            child: MaterialApp(
+              theme: AppTheme.dark(1),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(disableAnimations: reducedMotion),
+                child: child!,
+              ),
+              home: const KidsGameScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final levels = const KidsQuestionService().getLevels();
+        for (final level in levels) {
+          for (final question in level.questions) {
+            final answer = find.byKey(
+              ValueKey('kids-answer-${question.answer}'),
+            );
+            await tester.ensureVisible(answer);
+            await tester.pumpAndSettle();
+            await tester.tap(answer);
+            await tester.pump();
+            final check = find.byKey(const ValueKey('kids-check-answer'));
+            await tester.ensureVisible(check);
+            await tester.pumpAndSettle();
+            await tester.tap(check);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 1100));
+            await tester.pump(const Duration(milliseconds: 100));
+            if (question == level.questions.last) {
+              expect(
+                find.byKey(const ValueKey('answer-hanuman-artwork')),
+                reducedMotion ? findsNothing : findsOneWidget,
+              );
+            }
+            await tester.pumpAndSettle();
+          }
+          if (level != levels.last) {
+            await tester.tap(find.byKey(const ValueKey('legacy-next-level')));
+            await tester.pumpAndSettle();
+          }
+        }
+        expect(
+          find.byKey(const ValueKey('legacy-completion-motion')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets('Practice alternates wave and clap across the level boundary', (
     tester,

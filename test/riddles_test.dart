@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:telugu_padakeli/app/navigation/app_shell.dart';
+import 'package:telugu_padakeli/core/app_settings_controller.dart';
 import 'package:telugu_padakeli/core/app_theme.dart';
 import 'package:telugu_padakeli/core/learning_progress.dart';
 import 'package:telugu_padakeli/models/riddle.dart';
@@ -11,6 +12,7 @@ import 'package:telugu_padakeli/services/learning_store.dart';
 import 'package:telugu_padakeli/services/diagnostics.dart';
 import 'package:telugu_padakeli/services/riddle_repository.dart';
 import 'package:telugu_padakeli/widgets/premium_telugu_text.dart';
+import 'package:telugu_padakeli/widgets/special_achievement_celebration.dart';
 
 class _Repository implements RiddleRepository {
   _Repository(this.riddles, {this.fail = false});
@@ -32,12 +34,14 @@ Future<void> _mount(
   bool dark = false,
   double scale = 1,
   bool journey = false,
+  bool disableAnimations = true,
   Diagnostics? diagnostics,
 }) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: progress),
+        ChangeNotifierProvider(create: (_) => AppSettingsController()),
         if (diagnostics != null)
           ChangeNotifierProvider<Diagnostics>(create: (_) => diagnostics),
       ],
@@ -46,7 +50,7 @@ Future<void> _mount(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(scale),
-            disableAnimations: true,
+            disableAnimations: disableAnimations,
           ),
           child: child!,
         ),
@@ -110,6 +114,148 @@ void main() {
       throwsFormatException,
     );
   });
+
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'Riddle completion celebrates only fresh rounds reducedMotion=$reducedMotion',
+      (tester) async {
+        final saved = LearningProgress(MemoryLearningStore(), autoSave: false);
+        addTearDown(saved.dispose);
+        final riddle = riddles.first;
+        final repository = _Repository([riddle]);
+        await _mount(
+          tester,
+          saved,
+          repository: repository,
+          dark: true,
+          disableAnimations: reducedMotion,
+        );
+        final choice = find.byKey(ValueKey('riddle-choice-${riddle.answer}'));
+        await tester.ensureVisible(choice);
+        await tester.pumpAndSettle();
+        await tester.tap(choice);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const ValueKey('answer-hanuman-artwork')),
+          reducedMotion ? findsNothing : findsOneWidget,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('riddles-complete')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('riddle-completion-motion')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(ValueKey('riddle-question-${riddle.id}')),
+          findsNothing,
+        );
+        final snapshot = contentSignature(saved.riddles);
+        await _tap(tester, 'riddle-levels-back');
+        await _tap(tester, 'riddle-level-${riddle.level.name}');
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          findsNothing,
+        );
+        await _tap(tester, 'riddle-play-again');
+        await tester.ensureVisible(choice);
+        await tester.pumpAndSettle();
+        await tester.tap(choice);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const ValueKey('answer-hanuman-artwork')),
+          reducedMotion ? findsNothing : findsOneWidget,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('riddle-replay-complete')),
+          findsOneWidget,
+        );
+        expect(contentSignature(saved.riddles), snapshot);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
+  for (final scale in [1.0, 3.2]) {
+    testWidgets(
+      'restored riddle completion replaces finished choices and pins Next scale=$scale',
+      (tester) async {
+        tester.view.physicalSize = scale == 1
+            ? const Size(390, 844)
+            : const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final saved = LearningProgress(MemoryLearningStore(), autoSave: false);
+        addTearDown(saved.dispose);
+        final group = riddles
+            .where((riddle) => riddle.level == riddles.first.level)
+            .toList();
+        saved.saveRiddles({
+          'current': group.last.id,
+          'answers': {
+            for (final riddle in group)
+              riddle.id: {'signature': riddle.signature, 'solved': true},
+          },
+        });
+        await _mount(tester, saved, scale: scale, dark: scale > 1);
+        final snapshot = contentSignature(saved.riddles);
+        final scene = find.byKey(const ValueKey('riddle-completion-motion'));
+        expect(scene, findsOneWidget);
+        expect(
+          tester.widget<SpecialAchievementCelebration>(scene).animate,
+          isFalse,
+        );
+        expect(
+          find.byKey(ValueKey('riddle-question-${group.last.id}')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(ValueKey('riddle-choice-${group.last.answer}')),
+          findsNothing,
+        );
+        final next = find.byKey(const ValueKey('riddle-next-level'));
+        expect(next.hitTestable(), findsOneWidget);
+        final footer = tester.getRect(
+          find.byKey(const ValueKey('learning-action-footer')),
+        );
+        expect(tester.getRect(next).top, greaterThanOrEqualTo(footer.top));
+        expect(tester.getCenter(next).dy, lessThanOrEqualTo(footer.bottom));
+        await _tap(tester, 'riddle-review-answers');
+        await tester.scrollUntilVisible(
+          find.byKey(ValueKey('riddle-review-${group.last.id}')),
+          400,
+          maxScrolls: 50,
+        );
+        expect(
+          find.byKey(ValueKey('riddle-review-${group.last.id}')),
+          findsOneWidget,
+        );
+        await _tap(tester, 'riddle-review-done');
+        expect(scene, findsOneWidget);
+        expect(
+          tester.widget<SpecialAchievementCelebration>(scene).animate,
+          isFalse,
+        );
+        expect(contentSignature(saved.riddles), snapshot);
+        await _tap(tester, 'riddle-play-again');
+        expect(scene, findsNothing);
+        expect(
+          find.byKey(const ValueKey('learning-action-footer')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(ValueKey('riddle-choice-${group.first.answer}')),
+          findsOneWidget,
+        );
+        expect(contentSignature(saved.riddles), snapshot);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'journey locks later levels and persists explicit level advancement',

@@ -29,6 +29,28 @@ abstract final class TeluguAkshara {
   static bool equivalent(String first, String second) =>
       normalize(first) == normalize(second);
 
+  // Telugu primary collation order differs from Unicode code-point order.
+  static final _alphabetOrder = {
+    for (final (index, rune)
+        in ('ఀఄఅఆఇఈఉఊఋౠఌౡఎఏఐఒఓఔఁంః'
+                'కఖగఘఙచౘఛజౙఝఞటఠడఢణతథదధనపఫబభమయరఱలవశషసహళఴౚ'
+                'ాిీుూృౄౢౣెేైొోౌ్')
+            .runes
+            .indexed)
+      rune: index,
+  };
+
+  static int compare(String first, String second) {
+    final left = normalize(first).runes.toList();
+    final right = normalize(second).runes.toList();
+    for (var i = 0; i < left.length && i < right.length; i++) {
+      final difference = (_alphabetOrder[left[i]] ?? 0x110000 + left[i])
+          .compareTo(_alphabetOrder[right[i]] ?? 0x110000 + right[i]);
+      if (difference != 0) return difference;
+    }
+    return left.length.compareTo(right.length);
+  }
+
   static List<String> split(String text) {
     final runes = text.replaceAll('\u0c46\u0c56', '\u0c48').runes.toList();
     final result = <String>[];

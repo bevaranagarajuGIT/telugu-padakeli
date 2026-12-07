@@ -403,6 +403,102 @@ void main() {
     expect(session.choice, isNull);
   });
 
+  for (final type in KidsActivityType.values) {
+    test('empty $type checks do not mark answers wrong or change progress', () {
+      final storage = LearningProgress(MemoryLearningStore(), autoSave: false);
+      final session = KidsActivitySession(
+        activities.firstWhere((activity) => activity.type == type),
+        () {},
+        storage: storage,
+      );
+      addTearDown(storage.dispose);
+      addTearDown(session.dispose);
+      final before = session.snapshot();
+      var notifications = 0;
+      session.addListener(() => notifications++);
+      for (var tap = 0; tap < 2; tap++) {
+        expect(session.check(), isFalse);
+        session.next();
+        expect(session.answerState, KidsAnswerState.ready);
+        expect(session.snapshot(), before);
+        expect(storage.attempts, 0);
+        expect(storage.stars, 0);
+      }
+      expect(notifications, 0);
+    });
+  }
+
+  test('partial builder checks cannot penalize the first completed answer', () {
+    final storage = LearningProgress(MemoryLearningStore(), autoSave: false);
+    final session = KidsActivitySession(
+      activities.firstWhere((activity) => activity.id == 'builder'),
+      () {},
+      storage: storage,
+    );
+    addTearDown(storage.dispose);
+    addTearDown(session.dispose);
+    session.selectTile(2);
+    expect(session.check(), isFalse);
+    expect(session.answerState, KidsAnswerState.ready);
+    expect(storage.attempts, 0);
+    session.selectTile(0);
+    session.selectTile(1);
+    expect(session.check(), isTrue);
+    expect(session.check(), isTrue);
+    expect(storage.attempts, 1);
+    expect(storage.firstAttemptCorrect, 1);
+    expect(session.score, 1);
+    session.next();
+    expect(session.index, 1);
+    expect(session.check(), isFalse);
+    expect(session.answerState, KidsAnswerState.ready);
+    expect(storage.attempts, 1);
+  });
+
+  for (final type in [KidsActivityType.completion, KidsActivityType.builder]) {
+    test('restoring $type discards feedback from an unsubmitted answer', () {
+      final activity = activities.firstWhere(
+        (activity) => activity.type == type,
+      );
+      final storage = LearningProgress(MemoryLearningStore(), autoSave: false);
+      addTearDown(storage.dispose);
+      final session = KidsActivitySession(activity, () {}, storage: storage);
+      addTearDown(session.dispose);
+      if (type == KidsActivityType.builder) session.selectTile(0);
+      storage.saveSession(activity.id, {
+        ...session.snapshot(),
+        'answerState': KidsAnswerState.incorrect.name,
+      });
+      final restored = KidsActivitySession(activity, () {}, storage: storage);
+      addTearDown(restored.dispose);
+      expect(restored.answerState, KidsAnswerState.ready);
+      expect(restored.selectedTiles, session.selectedTiles);
+      expect(restored.score, 0);
+      expect(storage.attempts, 0);
+      if (type == KidsActivityType.builder) {
+        for (
+          var index = 0;
+          index < activity.questions.first.tiles.length;
+          index++
+        ) {
+          restored.selectTile(index);
+        }
+      } else {
+        restored.selectChoice(
+          restored.question.choices
+              .firstWhere((choice) => choice.telugu != restored.question.answer)
+              .telugu,
+        );
+      }
+      expect(restored.check(), isFalse);
+      storage.saveSession(activity.id, restored.snapshot());
+      final submitted = KidsActivitySession(activity, () {}, storage: storage);
+      addTearDown(submitted.dispose);
+      expect(submitted.answerState, KidsAnswerState.incorrect);
+      expect(storage.attempts, 1);
+    });
+  }
+
   test('builder rejects partial and wrong order; tiles have identity', () {
     final activity = activities.firstWhere(
       (a) => a.type == KidsActivityType.builder,

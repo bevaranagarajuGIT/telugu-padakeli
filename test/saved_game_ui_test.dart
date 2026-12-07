@@ -30,6 +30,7 @@ Future<void> _mount(
   Widget screen, {
   double systemScale = 1,
   bool dark = false,
+  bool disableAnimations = true,
 }) async {
   await tester.pumpWidget(
     MultiProvider(
@@ -43,7 +44,7 @@ Future<void> _mount(
         theme: dark ? AppTheme.dark(1) : AppTheme.light(1),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
-            disableAnimations: true,
+            disableAnimations: disableAnimations,
             textScaler: TextScaler.linear(systemScale),
           ),
           child: child!,
@@ -842,82 +843,113 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Daily completion reopens without replaying and rewards once per date',
-    (tester) async {
-      var now = DateTime(2026, 11, 10, 23, 59);
-      final saved = LearningProgress(
-        MemoryLearningStore(),
-        autoSave: false,
-        clock: () => now,
-      );
-      addTearDown(saved.dispose);
-      const repository = _Repository([
-        Puzzle(
-          id: 101,
-          level: 'beginner',
-          gridSize: 1,
-          rows: [
-            ['క'],
-          ],
-          acrossClues: [
-            PuzzleClue(
-              number: 1,
-              clue: 'అక్షరం',
-              answer: 'క',
-              row: 0,
-              column: 0,
-            ),
-          ],
-          downClues: [],
-        ),
-      ]);
-      await _mount(
-        tester,
-        saved,
-        PadakeliScreen(repository: repository, dailyDate: saved.today),
-      );
-      await _tap(tester, 'akshara-క');
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('daily-puzzle-complete')),
-        findsOneWidget,
-      );
-      expect(saved.stars, 1);
-      final restored = await _reopen(tester, saved);
-      addTearDown(restored.dispose);
-      await _mount(
-        tester,
-        restored,
-        PadakeliScreen(repository: repository, dailyDate: restored.today),
-      );
-      expect(
-        find.byKey(const ValueKey('daily-puzzle-complete')),
-        findsOneWidget,
-      );
-      expect(restored.stars, 1);
-      await _tap(tester, 'daily-replay');
-      await _tap(tester, 'akshara-క');
-      await tester.pumpAndSettle();
-      expect(restored.stars, 1);
-      now = DateTime(2026, 11, 11);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
-      expect(find.textContaining('saved past date'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _mount(
-        tester,
-        restored,
-        PadakeliScreen(repository: repository, dailyDate: restored.today),
-      );
-      await _tap(tester, 'akshara-క');
-      await tester.pumpAndSettle();
-      expect(restored.stars, 2);
-      expect(restored.completedPuzzles, {'101'});
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+  for (final reduceMotion in [false, true]) {
+    testWidgets(
+      'Daily Hanuman celebration respects reduced motion, reopens quietly and rewards once per date reduceMotion=$reduceMotion',
+      (tester) async {
+        var now = DateTime(2026, 11, 10, 23, 59);
+        final saved = LearningProgress(
+          MemoryLearningStore(),
+          autoSave: false,
+          clock: () => now,
+        );
+        addTearDown(saved.dispose);
+        const repository = _Repository([
+          Puzzle(
+            id: 101,
+            level: 'beginner',
+            gridSize: 1,
+            rows: [
+              ['క'],
+            ],
+            acrossClues: [
+              PuzzleClue(
+                number: 1,
+                clue: 'అక్షరం',
+                answer: 'క',
+                row: 0,
+                column: 0,
+              ),
+            ],
+            downClues: [],
+          ),
+        ]);
+        await _mount(
+          tester,
+          saved,
+          PadakeliScreen(repository: repository, dailyDate: saved.today),
+          dark: true,
+          disableAnimations: reduceMotion,
+        );
+        await _tap(tester, 'akshara-క');
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          reduceMotion ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('answer-hanuman-artwork')),
+          reduceMotion ? findsNothing : findsOneWidget,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('daily-puzzle-complete')),
+          findsOneWidget,
+        );
+        expect(saved.stars, 1);
+        final restored = await _reopen(tester, saved);
+        addTearDown(restored.dispose);
+        await _mount(
+          tester,
+          restored,
+          PadakeliScreen(repository: repository, dailyDate: restored.today),
+          dark: true,
+          disableAnimations: reduceMotion,
+        );
+        expect(
+          find.byKey(const ValueKey('daily-puzzle-complete')),
+          findsOneWidget,
+        );
+        expect(find.byType(Dialog), findsNothing);
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          findsNothing,
+        );
+        expect(restored.stars, 1);
+        await _tap(tester, 'daily-replay');
+        await _tap(tester, 'akshara-క');
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          reduceMotion ? findsNothing : findsOneWidget,
+        );
+        await tester.pumpAndSettle();
+        expect(restored.stars, 1);
+        now = DateTime(2026, 11, 11);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+        expect(find.textContaining('saved past date'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _mount(
+          tester,
+          restored,
+          PadakeliScreen(repository: repository, dailyDate: restored.today),
+        );
+        await _tap(tester, 'akshara-క');
+        await tester.pumpAndSettle();
+        expect(restored.stars, 2);
+        expect(restored.completedPuzzles, {'101'});
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets(
     'reset cancellation retains real data; confirmation removes Resume but preserves settings and Welcome',

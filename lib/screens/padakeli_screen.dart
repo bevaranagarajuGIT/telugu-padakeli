@@ -65,6 +65,16 @@ class _PadakeliScreenState extends State<PadakeliScreen>
   bool _resetDialogOpen = false;
   bool _reviewOpen = false;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      unawaited(
+        precacheImage(AnswerCharacterCelebration.artworks.first, context),
+      );
+    }
+  }
+
   bool _isCorrectCell(int index) {
     final puzzle = _puzzle!;
     return TeluguAkshara.equivalent(
@@ -657,16 +667,21 @@ class _PadakeliScreenState extends State<PadakeliScreen>
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => Dialog(
-        constraints: const BoxConstraints(maxWidth: 420),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-        child: SingleChildScrollView(
+      builder: (dialogContext) {
+        final content = SingleChildScrollView(
           child: _completion(dialogContext: dialogContext),
-        ),
-      ),
+        );
+        return Dialog(
+          constraints: const BoxConstraints(maxWidth: 420),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+          child: AnswerCharacterCelebration(child: content),
+        );
+      },
     );
     if (!mounted) return;
     setState(() => _completionDialogOpen = false);
@@ -1324,6 +1339,9 @@ class _PadakeliScreenState extends State<PadakeliScreen>
         const SizedBox(height: 16),
         AksharaPalette(
           puzzle: puzzle,
+          alphabetical:
+              puzzle.level == 'expert' &&
+              _selectedDirection == PuzzleDirection.across,
           onSelected: _enterAkshara,
           enabled: !_isComplete,
           label: _selectedDirection == PuzzleDirection.across
@@ -1403,6 +1421,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
                   key,
                   label,
                   english,
+                  description,
                   icon,
                   background,
                   foreground,
@@ -1413,7 +1432,8 @@ class _PadakeliScreenState extends State<PadakeliScreen>
                     'classic-clear-cell',
                     'అక్షరం తీసేయి',
                     'Clear letter',
-                    Icons.highlight_remove_rounded,
+                    'ఎంచుకున్న గడిలోని అక్షరం తీసేయి.\nErase the letter in the selected cell.',
+                    const _EraseLetterIcon(),
                     AppColors.gold,
                     AppColors.ink,
                     () => _clearCell(),
@@ -1422,7 +1442,8 @@ class _PadakeliScreenState extends State<PadakeliScreen>
                     'classic-backspace',
                     'వెనక్కి',
                     'Backspace',
-                    Icons.backspace_outlined,
+                    'ఈ గడిలోని అక్షరం తీసేయి; ఖాళీ అయితే ముందు గడిలోది తీసేయి.\nErase here, or erase the previous letter if this cell is empty.',
+                    const Icon(Icons.keyboard_backspace_rounded, size: 20),
                     AppColors.purple,
                     Colors.white,
                     () => _clearCell(backspace: true),
@@ -1430,47 +1451,52 @@ class _PadakeliScreenState extends State<PadakeliScreen>
                 ])
               TapFeedback(
                 enabled: enabled,
-                child: FilledButton(
-                  key: ValueKey(key),
-                  onPressed: enabled ? action : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: background,
-                    foregroundColor: foreground,
-                    disabledBackgroundColor: scheme.onSurface.withValues(
-                      alpha: 0.12,
+                child: Tooltip(
+                  message: description,
+                  child: FilledButton(
+                    key: ValueKey(key),
+                    onPressed: enabled ? action : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: background,
+                      foregroundColor: foreground,
+                      disabledBackgroundColor: scheme.onSurface.withValues(
+                        alpha: 0.12,
+                      ),
+                      disabledForegroundColor: scheme.onSurface.withValues(
+                        alpha: 0.5,
+                      ),
+                      elevation: enabled ? 2 : 0,
+                      shadowColor: AppColors.ink.withValues(alpha: 0.25),
+                      minimumSize: const Size(48, 56),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
+                      side: BorderSide(
+                        color: foreground.withValues(alpha: 0.18),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    disabledForegroundColor: scheme.onSurface.withValues(
-                      alpha: 0.5,
-                    ),
-                    elevation: enabled ? 2 : 0,
-                    shadowColor: AppColors.ink.withValues(alpha: 0.25),
-                    minimumSize: const Size(48, 56),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 6,
-                    ),
-                    side: BorderSide(color: foreground.withValues(alpha: 0.18)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      ExcludeSemantics(child: Icon(icon, size: 20)),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: KidsLearningText.control(
-                          label,
-                          english: english,
-                          center: true,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: enabled
-                                ? foreground
-                                : scheme.onSurface.withValues(alpha: 0.5),
+                    child: Row(
+                      children: [
+                        ExcludeSemantics(child: icon),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: KidsLearningText.control(
+                            label,
+                            english: english,
+                            center: true,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: enabled
+                                  ? foreground
+                                  : scheme.onSurface.withValues(alpha: 0.5),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1949,6 +1975,55 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       ),
     );
   }
+}
+
+class _EraseLetterIcon extends StatelessWidget {
+  const _EraseLetterIcon();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(20),
+    painter: _EraseLetterPainter(
+      IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
+    ),
+  );
+}
+
+class _EraseLetterPainter extends CustomPainter {
+  const _EraseLetterPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final outline = Path()
+      ..moveTo(4, 12)
+      ..lineTo(12, 4)
+      ..quadraticBezierTo(13.5, 2.5, 15, 4)
+      ..lineTo(21, 10)
+      ..quadraticBezierTo(22.5, 11.5, 21, 13)
+      ..lineTo(13, 21)
+      ..lineTo(8, 21)
+      ..lineTo(4, 17)
+      ..quadraticBezierTo(1.5, 14.5, 4, 12)
+      ..close();
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(outline, stroke);
+    canvas.drawLine(const Offset(8, 8), const Offset(17, 17), stroke);
+    canvas.drawLine(const Offset(13, 21), const Offset(22, 21), stroke);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_EraseLetterPainter oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 class _ClueList extends StatelessWidget {

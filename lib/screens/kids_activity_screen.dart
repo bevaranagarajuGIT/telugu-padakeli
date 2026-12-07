@@ -233,7 +233,11 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: session.complete
-                    ? _completion(context)
+                    ? AnswerCharacterCelebration(
+                        key: const ValueKey('learning-completion-celebration'),
+                        animate: _freshCompletion,
+                        child: _completion(context),
+                      )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -318,14 +322,21 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
 
   Widget _questionAction(BuildContext context) {
     final correct = session.answerState == KidsAnswerState.correct;
+    final enabled = correct || session.canCheck;
+    final scheme = Theme.of(context).colorScheme;
     final finalQuestion =
         session.index + 1 == session.activity.questions.length;
     return SizedBox(
       width: double.infinity,
       child: TapFeedback(
+        enabled: enabled,
         child: FilledButton.icon(
           key: ValueKey(correct ? 'learning-next' : 'learning-check'),
-          onPressed: correct ? session.next : session.check,
+          onPressed: correct
+              ? session.next
+              : session.canCheck
+              ? session.check
+              : null,
           icon: Icon(
             correct ? Icons.arrow_forward_rounded : Icons.check_rounded,
           ),
@@ -335,6 +346,8 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                 ? AppColors.purple
                 : Theme.of(context).colorScheme.primary,
             foregroundColor: Colors.white,
+            disabledBackgroundColor: scheme.surfaceContainerHighest,
+            disabledForegroundColor: scheme.onSurfaceVariant,
             minimumSize: const Size(48, 56),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             shape: RoundedRectangleBorder(
@@ -350,7 +363,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                 : 'Check answer',
             center: true,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: Colors.white,
+              color: enabled ? Colors.white : scheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
             ),
           ),

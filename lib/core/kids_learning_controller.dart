@@ -40,6 +40,11 @@ class KidsActivitySession extends ChangeNotifier {
   bool get complete => _complete;
   bool get earnedStarOnCompletion => _earnedStarOnCompletion;
   bool get locked => _complete || _answerState == KidsAnswerState.correct;
+  bool get canCheck =>
+      !locked &&
+      (activity.type == KidsActivityType.builder
+          ? _tiles.length == question.tiles.length
+          : _choice != null);
   double get progress => _complete ? 1 : _score / activity.questions.length;
 
   static bool hasSavedCompletion(
@@ -93,7 +98,7 @@ class KidsActivitySession extends ChangeNotifier {
           tiles.toSet().length == tiles.length) {
         _tiles.addAll(tiles.cast<int>());
       }
-      if (saved['answerState'] == KidsAnswerState.incorrect.name) {
+      if (saved['answerState'] == KidsAnswerState.incorrect.name && canCheck) {
         _answerState = KidsAnswerState.incorrect;
       }
     }
@@ -157,6 +162,7 @@ class KidsActivitySession extends ChangeNotifier {
 
   bool check() {
     if (locked) return _answerState == KidsAnswerState.correct;
+    if (!canCheck) return false;
     final building = activity.type == KidsActivityType.builder;
     final input = building
         ? _tiles.map((index) => question.tiles[index]).join()
@@ -168,12 +174,10 @@ class KidsActivitySession extends ChangeNotifier {
     _answerState = correct
         ? KidsAnswerState.correct
         : KidsAnswerState.incorrect;
-    if (input != null && (!building || _tiles.isNotEmpty)) {
-      storage?.recordAnswer(
-        'kids:${activity.id}:${question.id}:${question.progressSignature}',
-        correct,
-      );
-    }
+    storage?.recordAnswer(
+      'kids:${activity.id}:${question.id}:${question.progressSignature}',
+      correct,
+    );
     if (correct) {
       _solved[question.id] = question.progressSignature;
       _score = _solved.length;

@@ -131,7 +131,10 @@ void main() {
           TeluguFontSize.extraLarge,
           TeluguFontSize.normal,
         ]) {
-          await tester.ensureVisible(find.byTooltip('Settings'));
+          await tester.ensureVisible(
+            find.byTooltip('Settings', skipOffstage: false),
+          );
+          await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Settings'));
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text(preset.label));
@@ -221,7 +224,7 @@ void main() {
           ('daily', 'Daily Puzzle'),
           ('progress', 'My Progress'),
         ]) {
-          final target = find.byKey(ValueKey('home-$key'));
+          final target = find.byKey(ValueKey('home-$key'), skipOffstage: false);
           await tester.ensureVisible(target);
           await tester.pumpAndSettle();
           expect(target.hitTestable(), findsOneWidget);

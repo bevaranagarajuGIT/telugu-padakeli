@@ -229,6 +229,7 @@ void main() {
     await pumpReturningUserApp(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('My Progress'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('My Progress'));
     await tester.runAsync(() => tester.pumpAndSettle());
 
@@ -412,7 +413,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(find.byType(Scrollable), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -500,6 +501,7 @@ void main() {
     await pumpReturningUserApp(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Daily Puzzle'));
+    await tester.pumpAndSettle();
     // Do not reuse a bundle Future tied to an earlier test's fake async zone.
     rootBundle.evict('assets/data/sample_puzzles.json');
     await tester.runAsync(() async {

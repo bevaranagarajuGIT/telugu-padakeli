@@ -153,6 +153,87 @@ void main() {
   });
 
   for (final level in Puzzle.levels) {
+    for (final reducedMotion in [false, true]) {
+      testWidgets(
+        '$level completion celebrates with reducedMotion=$reducedMotion',
+        (tester) async {
+          await _open(
+            tester,
+            level: level[0].toUpperCase() + level.substring(1),
+            puzzles: [_singleCellPuzzle(level)],
+            disableAnimations: reducedMotion,
+            dark: true,
+          );
+          await _tap(tester, find.byKey(const ValueKey('akshara-క')));
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(
+            find.byKey(const ValueKey('answer-hanuman-artwork')),
+            reducedMotion ? findsNothing : findsOneWidget,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('answer-celebration-popup')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('classic-level-complete')),
+            findsOneWidget,
+          );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(Dialog), findsNothing);
+          expect(
+            find.byKey(const ValueKey('answer-hanuman-artwork')),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+
+    testWidgets('only Expert Across alphabetizes the $level palette', (
+      tester,
+    ) async {
+      final puzzle = _puzzles.firstWhere((puzzle) => puzzle.level == level);
+      final authored = puzzle.rows
+          .expand((row) => row)
+          .where((cell) => cell != '#')
+          .map(TeluguAkshara.normalize)
+          .toSet()
+          .toList();
+      final alphabetical = [...authored]..sort(TeluguAkshara.compare);
+      List<String> palette() => tester
+          .widgetList<OutlinedButton>(
+            find.descendant(
+              of: find.byType(AksharaPalette),
+              matching: find.byType(OutlinedButton),
+            ),
+          )
+          .map((button) => (button.key! as ValueKey<String>).value)
+          .toList();
+      List<String> keys(List<String> letters) =>
+          letters.map((letter) => 'akshara-$letter').toList();
+
+      await _open(
+        tester,
+        level: '${level[0].toUpperCase()}${level.substring(1)}',
+        puzzles: [puzzle],
+      );
+      expect(palette(), keys(level == 'expert' ? alphabetical : authored));
+      if (level == 'expert') expect(alphabetical, isNot(authored));
+      await _tap(tester, find.byKey(const ValueKey('classic-direction-down')));
+      expect(palette(), keys(authored));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('classic-direction-across')),
+      );
+      expect(palette(), keys(level == 'expert' ? alphabetical : authored));
+      expect(find.byKey(const ValueKey('classic-clear-cell')), findsOneWidget);
+      expect(find.byKey(const ValueKey('classic-backspace')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'every $level crossword can be solved from its authored aksharas',
       (tester) async {
@@ -481,10 +562,6 @@ void main() {
           );
           expect(tester.getSize(finder).width, greaterThanOrEqualTo(48));
           expect(tester.getSize(finder).height, greaterThanOrEqualTo(48));
-          expect(
-            find.descendant(of: finder, matching: find.byType(Icon)),
-            findsOneWidget,
-          );
         }
         await _fill(tester, _puzzles.first);
         for (final key in ['classic-clear-cell', 'classic-backspace']) {
@@ -1871,6 +1948,40 @@ void main() {
             .data,
         correct,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'edit help explains selected versus previous cell without erasing answers',
+    (tester) async {
+      await _open(tester);
+      await _tap(tester, find.byKey(const ValueKey('akshara-ఆ')));
+      String? firstLetter() => tester
+          .widget<Text>(find.byKey(const ValueKey('crossword-cell-value-0')))
+          .data;
+      expect(firstLetter(), 'ఆ');
+      for (final (key, explanation) in [
+        ('classic-clear-cell', 'Erase the letter in the selected cell.'),
+        (
+          'classic-backspace',
+          'Erase here, or erase the previous letter if this cell is empty.',
+        ),
+      ]) {
+        final button = find.byKey(ValueKey(key));
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.longPress(button);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(explanation), findsOneWidget);
+        expect(firstLetter(), 'ఆ');
+        await tester.tapAt(const Offset(2, 2));
+        await tester.pumpAndSettle();
+      }
+      await _tap(tester, find.byKey(const ValueKey('classic-clear-cell')));
+      expect(firstLetter(), 'ఆ');
+      await _tap(tester, find.byKey(const ValueKey('classic-backspace')));
+      expect(firstLetter(), '');
       expect(tester.takeException(), isNull);
     },
   );

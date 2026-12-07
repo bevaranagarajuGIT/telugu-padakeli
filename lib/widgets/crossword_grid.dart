@@ -319,6 +319,7 @@ class AksharaPalette extends StatelessWidget {
     required this.onSelected,
     this.enabled = true,
     this.label = 'అక్షరాలు',
+    this.alphabetical = false,
     super.key,
   });
 
@@ -326,6 +327,7 @@ class AksharaPalette extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final bool enabled;
   final String label;
+  final bool alphabetical;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +336,9 @@ class AksharaPalette extends StatelessWidget {
         .expand((row) => row)
         .where((cell) => cell != '#')
         .map(TeluguAkshara.normalize)
-        .toSet();
+        .toSet()
+        .toList();
+    if (alphabetical) aksharas.sort(TeluguAkshara.compare);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
