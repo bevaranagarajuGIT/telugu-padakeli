@@ -34,3 +34,13 @@ The selected-kit board deliberately uses the app's Roboto for explanatory UI,
 with 34/20/16 px hierarchy and regular/medium weights. Its bilingual logos use
 the outlined Noto Telugu/Roboto pairing above. The design hook's single-font
 warning is a contextual false positive here; no hook suppressions were added.
+
+The user requested richer, more vibrant finishes and asked to compare both
+dimensional and flat-colour treatments before choosing. rich-vibrant/index.html
+shows these separate studies, built by build_vibrant_study.py. The dimensional
+version is layered SVG artwork with gradients and a cast shadow, not a Blender
+render. The 2D version uses flat app-blue, purple, white and gold. Both retain the
+selected mark's actual Telugu outline and existing name treatment. The earlier
+B kit is preserved. Neither finish is approved or connected to shipping assets.
+The same intentional app-font rationale applies to this comparison's explanatory
+UI (38/26/16 px hierarchy); its single-font hook finding is a false positive too.

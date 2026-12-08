@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telugu Padakeli — richer B finishes</title>
+  <style>
+    /* Retain app type; the artwork, not a new presentation font, is the subject. */
+    @font-face { font-family: AppEnglish; src: url("../../../assets/fonts/Roboto-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: AppEnglish; src: url("../../../assets/fonts/Roboto-Medium.ttf"); font-weight: 500; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #101820; background: #fff; font: 16px/1.5 AppEnglish, sans-serif; }
+    main { max-width: 1440px; margin: auto; padding: 36px 56px 28px; }
+    header { display: flex; justify-content: space-between; gap: 48px; align-items: center; padding-bottom: 24px; border-bottom: 2px solid #101820; }
+    h1 { font-size: 38px; line-height: 1.2; margin: 0 0 10px; font-weight: 500; }
+    header p { margin: 0; max-width: 68ch; color: #414c5a; }
+    .previous { display: flex; gap: 14px; align-items: center; flex-shrink: 0; font-size: 13px; }
+    .previous img { width: 58px; height: 58px; border-radius: 13px; }
+    .previous p { max-width: 13ch; }
+    .finishes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; padding-top: 24px; }
+    article { min-width: 0; }
+    h2 { font-size: 26px; font-weight: 500; margin: 0 0 5px; }
+    .description { color: #414c5a; margin: 0; max-width: 56ch; min-height: 48px; }
+    .stage { display: flex; justify-content: center; align-items: center; padding: 26px 0 28px; }
+    .hero-icon { display: block; width: min(100%, 350px); height: auto; border-radius: 22%; }
+    .brand { display: flex; gap: 18px; align-items: center; padding: 18px 22px; background: #0a1630; color: white; }
+    .brand-icon { display: block; width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; }
+    .wordmark { display: block; width: 226px; max-width: 100%; height: auto; }
+    .small-context { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px 0; }
+    .small-context p { margin: 0; font-size: 14px; max-width: 28ch; }
+    .sizes { display: flex; gap: 20px; align-items: flex-end; }
+    figure { margin: 0; display: flex; align-items: center; flex-direction: column; gap: 6px; }
+    .sizes img { border-radius: 22%; }
+    figcaption { font-size: 12px; color: #414c5a; }
+    footer { border-top: 2px solid #101820; padding-top: 18px; display: flex; gap: 36px; justify-content: space-between; font-size: 14px; }
+    footer p { margin: 0; max-width: 80ch; }
+    strong { font-weight: 500; }
+    a { color: #0046bb; text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid #873af2; outline-offset: 4px; }
+    @media (max-width: 900px) {
+      main { padding: 28px 24px; }
+      header { gap: 24px; align-items: flex-start; }
+      h1 { font-size: 30px; }
+      .previous { display: none; }
+      .finishes { grid-template-columns: 1fr; gap: 28px; }
+      article + article { border-top: 1px solid #cbd1d7; padding-top: 24px; }
+      .description { min-height: 0; }
+      .hero-icon { width: min(100%, 300px); }
+      .brand { padding: 16px; }
+      .wordmark { width: 200px; }
+      .brand-icon { width: 64px; height: 64px; }
+      .small-context { flex-wrap: wrap; }
+      footer { flex-direction: column; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Two requested finishes of B, not two replacement identities.
+       Keep the same Telugu geometry, compare material against flat colour,
+       then show real small-size and dark-background contexts. Review only. -->
+  <main>
+    <header>
+      <div>
+        <h1>Rich &amp; vibrant, two ways.</h1>
+        <p>Telugu Padakeli · Your selected “ప” identity, with more colour and character.</p>
+      </div>
+      <div class="previous">
+        <img src="../akshara-play/app-icon-64.png" alt="The earlier flat purple B icon">
+        <p>Previous flat B<br>For comparison</p>
+      </div>
+    </header>
+    <section class="finishes" aria-label="Two richer finishes of the selected logo">
+      <article>
+        <h2>Dimensional finish</h2>
+        <p class="description">A sculpted porcelain tile, violet-to-cobalt colour and a warm gold corner. Richer light and depth.</p>
+        <div class="stage"><img class="hero-icon" src="dimensional-v1-1024.png" alt="Dimensional Telugu pa tile with a porcelain face and gold corner on a rich violet and blue background"></div>
+        <div class="brand">
+          <img class="brand-icon" src="dimensional-v1-1024.png" alt="Dimensional icon with a circular crop">
+          <img class="wordmark" src="../akshara-play/wordmark-white.svg" alt="Telugu Padakeli in Telugu and English, reversed on navy">
+        </div>
+        <div class="small-context">
+          <p>App-icon treatment.<br>Same Telugu letter and cut corner.</p>
+          <div class="sizes">
+            <figure><img src="dimensional-v1-1024.png" width="64" height="64" alt="Dimensional finish at 64 pixels"><figcaption>64 px</figcaption></figure>
+            <figure><img src="dimensional-v1-1024.png" width="32" height="32" alt="Dimensional finish at 32 pixels"><figcaption>32 px</figcaption></figure>
+          </div>
+        </div>
+      </article>
+      <article>
+        <h2>Vibrant 2D finish</h2>
+        <p class="description">Electric blue and purple, a crisp white tile and a punch of gold. Bold contrast without 3D shading.</p>
+        <div class="stage"><img class="hero-icon" src="vibrant-2d-v1-1024.png" alt="Flat white Telugu pa tile with a gold corner on a diagonally split electric blue and purple background"></div>
+        <div class="brand">
+          <img class="brand-icon" src="vibrant-2d-v1-1024.png" alt="Vibrant 2D icon with a circular crop">
+          <img class="wordmark" src="../akshara-play/wordmark-white.svg" alt="Telugu Padakeli in Telugu and English, reversed on navy">
+        </div>
+        <div class="small-context">
+          <p>Flat-colour treatment.<br>No gradients, blur or shadows.</p>
+          <div class="sizes">
+            <figure><img src="vibrant-2d-v1-1024.png" width="64" height="64" alt="Vibrant 2D finish at 64 pixels"><figcaption>64 px</figcaption></figure>
+            <figure><img src="vibrant-2d-v1-1024.png" width="32" height="32" alt="Vibrant 2D finish at 32 pixels"><figcaption>32 px</figcaption></figure>
+          </div>
+        </div>
+      </article>
+    </section>
+    <footer>
+      <p><strong>Finish comparison only.</strong> The clean, single-colour B mark remains available for small or one-colour uses. These are rendered vector studies, not native launcher screenshots.</p>
+      <p><strong>Nothing installed or merged.</strong><br><a href="../akshara-play/index.html">Previous B kit</a> · <a href="../index.html">Original concepts</a></p>
+    </footer>
+  </main>
+</body>
+</html>
