@@ -69,3 +69,31 @@ Reference research (principles only):
 https://blog.duolingo.com/hub/design/
 https://www.notboring.software/camera
 https://ludoking.com
+
+WORD-BUILDING V2 - REFERENCE-LED REFINEMENT
+
+The user identifies both supplied visual references as Nano Banana-generated:
+the colourful tile composition and the ornate cultural composition. These are
+not Google brand assets. Their requested influence is limited to mango/coral/
+turquoise tile material and a restrained muggu accent in larger website art.
+The uploaded originals are not redistributed in this repository.
+
+build_word_building_v2.py authors the new vector geometry and bevel materials.
+Four intact, correctly shaped Telugu units retain their reading order:
+pa / da / ke / li. Compared with the v1 source geometry, tile faces grow from
+340 to 384 units and glyph fitting boxes from 260x240 to 320x312 units.
+The looping connector becomes a simple three-segment Z behind the pieces.
+The app icon contains no muggu, ribbon, small name text, sparkles or extra pieces.
+The website illustration alone carries low-opacity, newly drawn muggu linework.
+The existing assembly-wordmark.svg is reused without altering its lettering.
+
+brand-reset/word-building-v2/index.html compares the unchanged v1 PNGs with the
+new exports at true 32, 48 and 64 CSS pixels. This is a static concept proof,
+not a native launcher screenshot or a production rollout. Vector source sizes
+are not claimed as measurements of the earlier AI-assisted raster glyphs.
+
+The review page's single-font detector finding is intentionally classified as a
+false positive: the English proof uses Roboto at 38/21/16/12px with regular and
+medium weights, while the actual Telugu name is an outlined Noto composition.
+Adding another presentation typeface would distract from the identity comparison.
+No hook suppression is added.
