@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telugu Padakeli — Telugu-led brand concepts</title>
+  <style>
+    @font-face { font-family: AppEnglish; src: url("../../../assets/fonts/Roboto-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: AppEnglish; src: url("../../../assets/fonts/Roboto-Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: Telugu; src: url("../../../assets/fonts/NotoSansTelugu-Medium.ttf"); font-weight: 500; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; color: #102d42; font: 16px/1.5 AppEnglish, sans-serif; }
+    main { max-width: 1540px; margin: auto; padding: 38px 52px 30px; }
+    h1 { font-size: 40px; font-weight: 500; line-height: 1.15; margin: 0 0 12px; }
+    .intro { margin: 0; max-width: 78ch; color: #38536a; }
+    .page-header { padding-bottom: 26px; border-bottom: 2px solid #102d42; }
+    .concepts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; padding-top: 24px; }
+    article { min-width: 0; }
+    h2 { font-size: 28px; font-weight: 500; margin: 0 0 6px; }
+    .thesis { margin: 0 0 20px; min-height: 48px; max-width: 56ch; color: #38536a; }
+    [lang="te"] { font-family: Telugu, sans-serif; font-weight: 500; }
+    .art { display: flex; align-items: center; gap: 28px; padding: 26px; background: #e7f5f1; }
+    .assembly .art { background: #ebf0ff; }
+    .icon-hero { width: 282px; height: 282px; border-radius: 22%; flex-shrink: 0; }
+    .identity { flex: 1; min-width: 0; }
+    .wordmark { display: block; width: 100%; max-width: 290px; height: auto; }
+    .identity p { margin: 12px 0 0; color: #073d3a; font-size: 13px; }
+    .assembly .identity p { color: #102d42; }
+    .palette { display: flex; gap: 9px; margin-top: 18px; }
+    .palette span { width: 24px; height: 24px; border-radius: 50%; }
+    h3 { font-size: 16px; font-weight: 500; margin: 23px 0 10px; }
+    .website { border: 1px solid #b9cfd2; }
+    .browser-strip { padding: 7px 14px; background: #f0f5f7; color: #38536a; font-size: 11px; }
+    .site-header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; min-height: 104px; background: #006a66; color: white; }
+    .assembly .site-header { background: #fff; color: #102d42; }
+    .site-symbol { width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0; }
+    .site-wordmark { display: block; width: 128px; height: auto; }
+    .mock-nav { display: flex; gap: 18px; margin-left: auto; align-items: center; font-size: 12px; }
+    .play { padding: 10px 15px; background: #ffca35; color: #073d3a; font-weight: 500; border-radius: 10px; }
+    .assembly .play { background: #008c79; color: #fff; }
+    .phone-row { display: flex; gap: 22px; align-items: flex-start; justify-content: space-between; padding-top: 2px; }
+    .sizes { display: flex; gap: 28px; align-items: flex-start; }
+    figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    figure img { border-radius: 22%; }
+    figcaption { color: #38536a; font-size: 12px; }
+    .caveat { margin: 0; max-width: 29ch; color: #38536a; font-size: 13px; }
+    footer { border-top: 2px solid #102d42; margin-top: 28px; padding-top: 18px; display: flex; gap: 40px; justify-content: space-between; font-size: 13px; color: #38536a; }
+    footer p { margin: 0; max-width: 82ch; }
+    strong { font-weight: 500; }
+    @media (max-width: 1250px) and (min-width: 901px) {
+      .art { flex-direction: column; }
+      .identity { width: 230px; }
+      .mock-nav { gap: 10px; }
+      .mock-nav .secondary { display: none; }
+      .phone-row { flex-direction: column; }
+    }
+    @media (max-width: 900px) {
+      main { padding: 28px 22px; }
+      h1 { font-size: 32px; }
+      .concepts { grid-template-columns: 1fr; gap: 30px; }
+      article + article { border-top: 1px solid #b9cfd2; padding-top: 24px; }
+      .art { gap: 22px; padding: 22px; }
+      .icon-hero { width: 48%; height: auto; }
+      .mock-nav { gap: 14px; }
+      .mock-nav .secondary { display: none; }
+      .site-header { padding: 12px; }
+      .site-wordmark { width: 112px; }
+      .site-symbol { width: 34px; height: 34px; }
+      .phone-row { flex-direction: column; gap: 18px; }
+      .caveat { max-width: 52ch; }
+      footer { flex-direction: column; gap: 12px; }
+    }
+    @media (max-width: 400px) {
+      .art { flex-direction: column; }
+      .icon-hero { width: 232px; max-width: 100%; }
+      .identity { width: 216px; max-width: 100%; }
+      .mock-nav .classic { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- THESIS: Telugu lettering and word formation, not a document-shaped tile.
+       OWN-WORLD: a user-pinned pair: peacock/mango letterform, midnight/multi-piece word path.
+       STORY: compare identity ideas first, then website-header fit and exact phone-icon sizes.
+       FIRST VIEWPORT: both symbols, matching Telugu name treatments, and header studies.
+       FORM: two equally framed brand concept probes, not a website implementation.
+       AI-assisted material artwork is exploratory. No durable app identity is replaced. -->
+  <main>
+    <header class="page-header">
+      <h1>Telugu first. Play at heart.</h1>
+      <p class="intro">Two new identity concepts. No folded page, no white document tile: the letterforms and the way words come together now do the storytelling.</p>
+    </header>
+    <section class="concepts" aria-label="Two Telugu-led identity concepts">
+      <article class="letter">
+        <h2>Telugu letterform</h2>
+        <p class="thesis">A bold <span lang="te">ప</span> becomes the entire symbol. Mango warmth, peacock teal, and a tactile finish without a surrounding tile.</p>
+        <div class="art">
+          <img class="icon-hero" src="letter-icon-1024.png" alt="Mango-yellow Telugu pa sculpted directly onto a peacock-teal icon background">
+          <div class="identity">
+            <img class="wordmark" src="letter-wordmark.svg" alt="తెలుగు పదకేళి, a Telugu-first stacked wordmark with a curved coral signature">
+            <p>The character is the letter.<br>The name stays Telugu-first.</p>
+            <div class="palette" aria-label="Peacock teal, mango and coral"><span style="background:#006a66"></span><span style="background:#ffca35"></span><span style="background:#eb5b42"></span></div>
+          </div>
+        </div>
+        <h3>Website header study</h3>
+        <div class="website" aria-label="Static website header concept, not a live site">
+          <div class="browser-strip">Website header · proposed branding only</div>
+          <div class="site-header">
+            <img class="site-symbol" src="letter-icon-64.png" alt="">
+            <img class="site-wordmark" src="letter-wordmark-reverse.svg" alt="తెలుగు పదకేళి">
+            <div class="mock-nav"><span class="classic">Classic</span><span class="secondary">Riddles</span><span class="secondary">Kids</span><span class="play">Play</span></div>
+          </div>
+        </div>
+        <h3>Actual app-icon sizes</h3>
+        <div class="phone-row">
+          <div class="sizes">
+            <figure><img src="letter-icon-64.png" width="64" height="64" alt="Letterform app icon at exactly 64 pixels"><figcaption>64 px</figcaption></figure>
+            <figure><img src="letter-icon-48.png" width="48" height="48" alt="Letterform app icon at exactly 48 pixels"><figcaption>48 px</figcaption></figure>
+            <figure><img src="letter-icon-32.png" width="32" height="32" alt="Letterform app icon at exactly 32 pixels"><figcaption>32 px</figcaption></figure>
+          </div>
+          <p class="caveat">The simpler silhouette stays clear at small sizes. Word-game meaning relies more on the name and product context.</p>
+        </div>
+      </article>
+      <article class="assembly">
+        <h2>Word-building</h2>
+        <p class="thesis"><span lang="te">ప · ద · కే · ళి</span> join along a word path. Colour belongs to the playable letters, not decoration behind them.</p>
+        <div class="art">
+          <img class="icon-hero" src="assembly-icon-1024.png" alt="Four connected coloured Telugu game pieces spell Padakeli in reading order">
+          <div class="identity">
+            <img class="wordmark" src="assembly-wordmark.svg" alt="తెలుగు పదకేళి, a Telugu-first wordmark with a joined-word rhythm">
+            <p>Letters become a word.<br>Colour becomes the game.</p>
+            <div class="palette" aria-label="Mango, coral, jade and lilac"><span style="background:#ffca35"></span><span style="background:#ff7656"></span><span style="background:#49dcc0"></span><span style="background:#a9a3ff"></span></div>
+          </div>
+        </div>
+        <h3>Website header study</h3>
+        <div class="website" aria-label="Static website header concept, not a live site">
+          <div class="browser-strip">Website header · proposed branding only</div>
+          <div class="site-header">
+            <img class="site-symbol" src="assembly-icon-64.png" alt="">
+            <img class="site-wordmark" src="assembly-wordmark.svg" alt="తెలుగు పదకేళి">
+            <div class="mock-nav"><span class="classic">Classic</span><span class="secondary">Riddles</span><span class="secondary">Kids</span><span class="play">Play</span></div>
+          </div>
+        </div>
+        <h3>Actual app-icon sizes</h3>
+        <div class="phone-row">
+          <div class="sizes">
+            <figure><img src="assembly-icon-64.png" width="64" height="64" alt="Word-building app icon at exactly 64 pixels"><figcaption>64 px</figcaption></figure>
+            <figure><img src="assembly-icon-48.png" width="48" height="48" alt="Word-building app icon at exactly 48 pixels"><figcaption>48 px</figcaption></figure>
+            <figure><img src="assembly-icon-32.png" width="32" height="32" alt="Word-building app icon at exactly 32 pixels"><figcaption>32 px</figcaption></figure>
+          </div>
+          <p class="caveat">The word-game idea is more explicit. At 32 px the connected colours read before the individual letters.</p>
+        </div>
+      </article>
+    </section>
+    <footer>
+      <p>Concept review, not a rollout. Material icon probes are AI-assisted; Telugu wordmarks use correctly shaped, licensed font outlines. Final lettering refinement and trademark checks follow direction approval.</p>
+      <p><strong>Review branch only.</strong><br>No shipping assets changed or merged.</p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -44,3 +44,28 @@ selected mark's actual Telugu outline and existing name treatment. The earlier
 B kit is preserved. Neither finish is approved or connected to shipping assets.
 The same intentional app-font rationale applies to this comparison's explanatory
 UI (38/26/16 px hierarchy); its single-font hook finding is a false positive too.
+
+BRAND RESET - USER-DIRECTED CONCEPT PAIR
+
+The user rejected the document metaphor and requested two new directions:
+a bold Telugu letterform and letters joining into words, each with a Telugu
+wordmark, a website-header study, and exact-size phone icons. The user cited
+Duolingo for recognition and bold colour, (Not Boring) Camera for tactile craft,
+and Ludo King for game-derived colour. No artwork, mascot or typeface from those
+brands is copied into these concepts.
+
+brand-reset/index.html presents those two pinned directions, not a live website.
+The pa-led concept removes the container. The assembly concept connects
+pa / da / ke / li in Telugu reading order, spelling Padakeli.
+build_brand_reset.py shapes the Telugu references and name treatments using the
+licensed Noto Sans Telugu Bold font already in this repository. Name-treatment
+layout and signature accents are studies, not a claim of a bespoke typeface.
+The two material probes are AI-assisted raster visualizations guided by these
+exact references. They are not vector identity masters or trademark-cleared work.
+Their PNG phone exports are composited onto opaque backgrounds and rendered at
+1024, 64, 48 and 32 pixels. The previous proposal history is retained unchanged.
+
+Reference research (principles only):
+https://blog.duolingo.com/hub/design/
+https://www.notboring.software/camera
+https://ludoking.com
