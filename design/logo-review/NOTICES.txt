@@ -1,0 +1,26 @@
+TELUGU PADAKELI - LOGO CONCEPT REVIEW
+
+These are original review proposals, not approved identity masters.
+Nothing in this directory is referenced by the Flutter app or launcher config.
+Do not roll out or merge an identity replacement without the user's approval.
+
+The workflow follows the published Logo Design Skill:
+https://github.com/kaankiziltug/logo-design-skill
+No third-party logo artwork or skill scripts were copied into these proposals.
+No trademark clearance or comprehensive similarity search is claimed.
+
+The Telugu symbol and name outlines derive from the app's Noto Sans Telugu Bold,
+shaped with HarfBuzz to preserve Telugu glyph formation.
+License: ../../assets/fonts/OFL.txt (SIL Open Font License 1.1).
+The English name derives from the app's Roboto Medium.
+License: ../../assets/fonts/Roboto-LICENSE.txt (Apache License 2.0).
+Existing fonts are deliberately retained to compare symbols independently of
+a wider typography or UI redesign. The wordmarks remain concept studies.
+
+generate.py requires Python 3, fonttools and uharfbuzz. It uses only bundled
+fonts and writes the current numbered SVG studies beside itself. Earlier
+numbered studies are preserved for comparison.
+index.html displays the current study, original shipping icon, actual-size
+samples, suggested colour tiles and reversed marks without external services.
+From the repository root, preview with a local static HTTP server and open
+/design/logo-review/. No additional Flutter dependency is needed.
