@@ -1,0 +1,47 @@
+[
+  {
+    "source": "app-icon.svg",
+    "file": "app-icon-48.png",
+    "size": 48
+  },
+  {
+    "source": "app-icon.svg",
+    "file": "app-icon-64.png",
+    "size": 64
+  },
+  {
+    "source": "app-icon.svg",
+    "file": "app-icon-180.png",
+    "size": 180
+  },
+  {
+    "source": "app-icon.svg",
+    "file": "app-icon-192.png",
+    "size": 192
+  },
+  {
+    "source": "app-icon.svg",
+    "file": "app-icon-512.png",
+    "size": 512
+  },
+  {
+    "source": "app-icon.svg",
+    "file": "app-icon-1024.png",
+    "size": 1024
+  },
+  {
+    "source": "favicon.svg",
+    "file": "favicon-16.png",
+    "size": 16
+  },
+  {
+    "source": "favicon.svg",
+    "file": "favicon-32.png",
+    "size": 32
+  },
+  {
+    "source": "android-adaptive-foreground.svg",
+    "file": "android-adaptive-foreground-1024.png",
+    "size": 1024
+  }
+]

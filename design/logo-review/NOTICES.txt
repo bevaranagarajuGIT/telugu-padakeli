@@ -24,3 +24,13 @@ index.html displays the current study, original shipping icon, actual-size
 samples, suggested colour tiles and reversed marks without external services.
 From the repository root, preview with a local static HTTP server and open
 /design/logo-review/. No additional Flutter dependency is needed.
+
+The user selected B (Akshara play). Its developed review kit is in
+akshara-play/index.html, with usage notes in akshara-play/GUIDELINES.md.
+build_akshara_kit.py preserves the selected v2 geometry and writes that folder
+only. This selection is not approval to replace shipping assets or merge.
+
+The selected-kit board deliberately uses the app's Roboto for explanatory UI,
+with 34/20/16 px hierarchy and regular/medium weights. Its bilingual logos use
+the outlined Noto Telugu/Roboto pairing above. The design hook's single-font
+warning is a contextual false positive here; no hook suppressions were added.
