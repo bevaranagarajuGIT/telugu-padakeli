@@ -97,3 +97,35 @@ false positive: the English proof uses Roboto at 38/21/16/12px with regular and
 medium weights, while the actual Telugu name is an outlined Noto composition.
 Adding another presentation typeface would distract from the identity comparison.
 No hook suppression is added.
+
+HERITAGE REVIEW - REFERENCE-FAITHFUL ADAPTATION
+
+The user prefers the ornate Nano Banana heritage emblem over the restrained
+word-building study and approved preparation of a matching review set.
+heritage-review/index.html retains its gold arch, maroon ground, carved wood,
+toran, lamps, feathers and muggu for the full emblem. Its smaller app icon
+reuses the same carved tile materials, enlarging the four reading-order units.
+Only the full emblem carries the surrounding cultural framing and name ribbon.
+This is not approval for app integration, a website redesign or a merge.
+
+The clean plate was generated with the supplied reference as an image input:
+remove all tile, Telugu-name and Latin lettering while preserving composition,
+material, lighting and ornaments. The uploaded original is not included here.
+The lettering-free generated plate is sources/heritage-plate.webp. All visible
+Telugu lettering is subsequently authored with the existing HarfBuzz outline
+helper and licensed Noto Sans Telugu Bold font. The name is Telugu Padakeli.
+No AI-rendered text is relied on for spelling.
+
+build_heritage_kit.py builds self-contained emblem.svg, icon.svg, wordmark.svg
+and manifest.json. Supply the generated 1254-square PNG on first use; later
+builds reuse the saved plate. Pillow is also required for material crops.
+The SVGs embed raster material plates with vector lettering: they are hybrid
+review sources, not pure-vector masters or trademark-cleared production logos.
+The exact-size PNG proofs are browser-rendered from those SVGs with opaque
+backgrounds. Each PNG's intrinsic dimensions match its actual-size sample.
+
+The page labels the full-emblem shrink separately from the app adaptation.
+Fine carving and all Telugu strokes are not claimed legible at 32 pixels.
+Phone placement is illustrative, not an installed/native device screenshot.
+The intentional single-font proof-page rationale above also applies here.
+No shipping Flutter, launcher, platform, font or approved identity file changes.

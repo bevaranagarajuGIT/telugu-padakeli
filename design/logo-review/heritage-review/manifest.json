@@ -1,0 +1,85 @@
+{
+  "status": "Review only; not installed, approved for rollout or trademark-cleared",
+  "reference": "User-provided Nano Banana heritage emblem, attachment 2ca62b31-5c3e-48a6-b9fd-f958dc689090",
+  "name": "తెలుగు పదకేళి",
+  "reading_order": [
+    "ప",
+    "ద",
+    "కే",
+    "ళి"
+  ],
+  "lettering": "Noto Sans Telugu Bold, HarfBuzz-shaped and outlined; all generated lettering removed",
+  "medium": "Hybrid raster material artwork and editable vector lettering; not an all-vector master",
+  "produce": [
+    {
+      "id": "heritage-plate",
+      "output_path": "sources/heritage-plate.webp",
+      "strategy": "Reference-guided AI cleanup: remove all text, preserve ornamental composition and materials",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "transparency": false
+    }
+  ],
+  "direct": [
+    {
+      "id": "icon-material",
+      "output_path": "sources/icon-material.webp",
+      "strategy": "Crop the same four carved tiles and arrange them more tightly on maroon",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "transparency": false,
+      "source_crops": [
+        [
+          342,
+          330,
+          624,
+          612
+        ],
+        [
+          625,
+          330,
+          913,
+          612
+        ],
+        [
+          342,
+          614,
+          624,
+          900
+        ],
+        [
+          625,
+          614,
+          913,
+          900
+        ]
+      ]
+    }
+  ],
+  "semantic": [
+    {
+      "id": "lettering",
+      "implementation": "Outlined shaped paths layered with gold highlights and offset relief shadows"
+    },
+    {
+      "id": "review-page",
+      "implementation": "Responsive HTML proof: full emblem, adapted icon, real-size comparisons, header and illustrative launcher placement"
+    }
+  ],
+  "small_size_limit": "At 32 px the gold-and-wood tile silhouette is the primary cue; fine ornament and every Telugu stroke are not claimed readable.",
+  "execution_order": [
+    "Clean plate",
+    "Crop tile materials",
+    "Shape and outline Telugu",
+    "Browser PNG exports",
+    "Desktop/mobile and exact-size review"
+  ],
+  "assumptions": [
+    "The user's supplied composition is the visual authority",
+    "No shipping branding changes"
+  ]
+}
