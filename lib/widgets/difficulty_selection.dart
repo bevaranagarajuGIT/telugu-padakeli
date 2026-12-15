@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme/app_colors.dart';
+import '../shared/widgets/activity_selection.dart';
 import 'premium_telugu_text.dart';
 
 class DifficultySelection extends StatelessWidget {
@@ -65,20 +66,7 @@ class DifficultySelection extends StatelessWidget {
           ),
         ),
       ),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: dark
-                ? [AppColors.deepBlue, AppColors.darkBackground]
-                : [
-                    AppColors.deepBlue,
-                    const Color(0xFF91DFFF),
-                    AppColors.lightBlue,
-                  ],
-          ),
-        ),
+      body: ActivitySelectionBackground(
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -151,12 +139,6 @@ class _DifficultyCard extends StatelessWidget {
           context,
         ).scale(theme.textTheme.titleLarge!.fontSize!) >
         32;
-    final surfaceTop = dark
-        ? Color.lerp(top, AppColors.darkBackground, 0.72)!
-        : top;
-    final surfaceBottom = dark
-        ? Color.lerp(bottom, AppColors.darkBackground, 0.72)!
-        : bottom;
 
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,55 +186,32 @@ class _DifficultyCard extends StatelessWidget {
       value: onPressed == null ? 'Coming Soon' : 'ఆడటం ప్రారంభించండి',
       onTap: onPressed,
       child: ExcludeSemantics(
-        child: Material(
-          color: surfaceBottom,
-          elevation: 5,
-          shadowColor: AppColors.deepBlue.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(22),
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [surfaceTop, surfaceBottom],
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.3 : 0.8),
-                width: 2,
-              ),
-            ),
-            child: InkWell(
-              onTap: onPressed,
-              canRequestFocus: onPressed != null,
-              borderRadius: BorderRadius.circular(22),
-              focusColor: ink.withValues(alpha: 0.18),
-              hoverColor: ink.withValues(alpha: 0.08),
-              child: CustomPaint(
-                painter: _LevelHillsPainter(color: ink.withValues(alpha: 0.05)),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: enlarged
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(children: [emblem, const Spacer(), action]),
-                            const SizedBox(height: 8),
-                            copy,
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            emblem,
-                            const SizedBox(width: 14),
-                            Expanded(child: copy),
-                            const SizedBox(width: 8),
-                            action,
-                          ],
-                        ),
-                ),
-              ),
+        child: ActivitySelectionCard(
+          top: top,
+          bottom: bottom,
+          onTap: onPressed,
+          child: CustomPaint(
+            painter: _LevelHillsPainter(color: ink.withValues(alpha: 0.05)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: enlarged
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [emblem, const Spacer(), action]),
+                        const SizedBox(height: 8),
+                        copy,
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        emblem,
+                        const SizedBox(width: 14),
+                        Expanded(child: copy),
+                        const SizedBox(width: 8),
+                        action,
+                      ],
+                    ),
             ),
           ),
         ),

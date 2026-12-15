@@ -6,14 +6,19 @@ class BottomNavigation extends StatelessWidget {
   const BottomNavigation({
     required this.selectedIndex,
     required this.onSelected,
+    this.writingEnabled = false,
     super.key,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final bool writingEnabled;
 
   @override
   Widget build(BuildContext context) {
+    // Keep existing tab IDs stable while Progress stays at the right edge.
+    final tabs = writingEnabled ? const [0, 1, 2, 4, 3] : const [0, 1, 2, 3];
+    final visualIndex = tabs.indexOf(selectedIndex);
     final style = NavigationBarTheme.of(context).labelTextStyle?.resolve({});
     final showLabels =
         MediaQuery.textScalerOf(context).scale(style?.fontSize ?? 12) <= 18;
@@ -50,33 +55,40 @@ class BottomNavigation extends StatelessWidget {
           builder: (context, constraints) => Stack(
             children: [
               NavigationBar(
-                selectedIndex: selectedIndex,
-                onDestinationSelected: onSelected,
+                selectedIndex: visualIndex,
+                onDestinationSelected: (index) => onSelected(tabs[index]),
                 height: showLabels ? 80 : 72,
                 elevation: 0,
                 labelBehavior: showLabels
                     ? NavigationDestinationLabelBehavior.alwaysShow
                     : NavigationDestinationLabelBehavior.alwaysHide,
-                destinations: const [
-                  NavigationDestination(
+                destinations: [
+                  const NavigationDestination(
                     key: ValueKey('nav-home'),
                     icon: Icon(Icons.home_outlined),
                     selectedIcon: Icon(Icons.home_rounded),
                     label: 'Home',
                   ),
-                  NavigationDestination(
+                  const NavigationDestination(
                     key: ValueKey('nav-classic'),
                     icon: Icon(Icons.grid_on_outlined),
                     selectedIcon: Icon(Icons.grid_on_rounded),
                     label: 'Classic',
                   ),
-                  NavigationDestination(
+                  const NavigationDestination(
                     key: ValueKey('nav-learn'),
                     icon: Icon(Icons.school_outlined),
                     selectedIcon: Icon(Icons.school_rounded),
                     label: 'Learn',
                   ),
-                  NavigationDestination(
+                  if (writingEnabled)
+                    const NavigationDestination(
+                      key: ValueKey('nav-writing'),
+                      icon: Icon(Icons.draw_outlined),
+                      selectedIcon: Icon(Icons.draw_rounded),
+                      label: 'Writing',
+                    ),
+                  const NavigationDestination(
                     key: ValueKey('nav-progress'),
                     icon: Icon(Icons.trending_up_rounded),
                     selectedIcon: Icon(Icons.trending_up_rounded),
@@ -85,7 +97,9 @@ class BottomNavigation extends StatelessWidget {
                 ],
               ),
               Positioned(
-                left: constraints.maxWidth / 4 * (selectedIndex + 0.5) - 24,
+                left:
+                    constraints.maxWidth / tabs.length * (visualIndex + 0.5) -
+                    24,
                 bottom: MediaQuery.paddingOf(context).bottom + 4,
                 child: IgnorePointer(
                   child: Container(

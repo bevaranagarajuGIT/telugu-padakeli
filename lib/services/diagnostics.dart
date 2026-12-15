@@ -14,6 +14,7 @@ enum DiagnosticScreen {
   progress,
   settings,
   report,
+  writing,
 }
 
 enum DiagnosticIssue { framework, platform, storageRead, storageWrite }

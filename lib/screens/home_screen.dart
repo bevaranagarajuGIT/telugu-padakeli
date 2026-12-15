@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme/app_colors.dart';
+import '../features/writing/writing_artwork.dart';
 import '../shared/widgets/app_header.dart';
 import '../shared/widgets/feature_card.dart';
 import '../shared/widgets/home_artwork.dart';
@@ -15,6 +16,7 @@ class HomeScreen extends StatelessWidget {
     this.onDaily,
     this.onRiddles,
     this.onResume,
+    this.onWriting,
     this.hasActivePuzzle = false,
     this.hasSavedLearning = false,
     this.storageNotice,
@@ -28,6 +30,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onDaily;
   final VoidCallback? onRiddles;
   final VoidCallback? onResume;
+  final VoidCallback? onWriting;
   final bool hasActivePuzzle;
   final bool hasSavedLearning;
   final String? storageNotice;
@@ -254,6 +257,27 @@ class HomeScreen extends StatelessWidget {
                               );
                             },
                           ),
+                          if (onWriting != null) ...[
+                            const SizedBox(height: 12),
+                            FeatureCard(
+                              key: const ValueKey('home-writing'),
+                              title: 'అక్షరాల రాత',
+                              subtitle: 'Practice writing',
+                              icon: Icons.draw_rounded,
+                              illustration: const WritingArtwork(),
+                              background: AppColors.actionBlue,
+                              foreground: Colors.white,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  AppColors.actionBlue,
+                                  AppColors.deepBlue,
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              onTap: onWriting!,
+                            ),
+                          ],
                           if (!hasActivePuzzle && !hasSavedLearning)
                             Padding(
                               padding: const EdgeInsets.only(top: 16),

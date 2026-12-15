@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/writing/writing_screen.dart';
 import '../../screens/home_screen.dart';
 import '../../screens/kids_learning_screen.dart';
 import '../../screens/padakeli_screen.dart';
@@ -14,7 +15,12 @@ import '../../services/diagnostics.dart';
 import '../../shared/widgets/bottom_navigation.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({
+    this.writingEnabled = const bool.fromEnvironment('ENABLE_AKSHARA_WRITING'),
+    super.key,
+  });
+
+  final bool writingEnabled;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -37,6 +43,15 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     context.read<Diagnostics?>()?.location(DiagnosticScreen.home);
+  }
+
+  @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.writingEnabled && !widget.writingEnabled) {
+      _visited.remove(4);
+      if (_selectedIndex == 4) _select(0);
+    }
   }
 
   Future<void> _openDaily({String? date}) async {
@@ -133,6 +148,7 @@ class _AppShellState extends State<AppShell> {
                 DiagnosticScreen.classic,
                 DiagnosticScreen.kids,
                 DiagnosticScreen.progress,
+                DiagnosticScreen.writing,
               ][index],
           level: _tabLevels[index],
         );
@@ -162,7 +178,7 @@ class _AppShellState extends State<AppShell> {
     return PopScope<Object?>(
       canPop: _selectedIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectedIndex != 0) _select(0);
+        if (!didPop && _selectedIndex != 0 && _selectedIndex != 4) _select(0);
       },
       child: Scaffold(
         body: IndexedStack(
@@ -186,6 +202,7 @@ class _AppShellState extends State<AppShell> {
                 onDaily: _openDaily,
                 onRiddles: _openRiddles,
                 onResume: _resume,
+                onWriting: widget.writingEnabled ? () => _select(4) : null,
               ),
             ),
             _visited.contains(1)
@@ -229,11 +246,29 @@ class _AppShellState extends State<AppShell> {
                     ),
                   )
                 : const SizedBox.shrink(),
+            widget.writingEnabled && _visited.contains(4)
+                ? TickerMode(
+                    enabled:
+                        _selectedIndex == 4 &&
+                        !_settingsOpen &&
+                        !_dailyOpen &&
+                        !_riddlesOpen,
+                    child: WritingScreen(
+                      onBack: () => _select(0),
+                      active:
+                          _selectedIndex == 4 &&
+                          !_settingsOpen &&
+                          !_dailyOpen &&
+                          !_riddlesOpen,
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ],
         ),
         bottomNavigationBar: BottomNavigation(
           selectedIndex: _selectedIndex,
           onSelected: _select,
+          writingEnabled: widget.writingEnabled,
         ),
       ),
     );

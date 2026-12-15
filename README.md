@@ -31,6 +31,69 @@ Diagnostic failures never block gameplay or change learning/recovery data.
 
 ## Current features
 
+### Writing activity review
+
+`flutter run --dart-define=ENABLE_AKSHARA_WRITING=true` enables an isolated
+Home > Practice writing preview and a labelled Writing navigation destination.
+The flag is off by default; the existing Home,
+four navigation tabs, games, Resume and saved progress remain unchanged.
+
+Writing opens to separate Vowels, Consonants, Guninthalu and Marks categories.
+Vowels use small sets; consonants use families rather than a long alphabet grid.
+Guninthalu use a consonant-family selector followed by one grid of printed
+vowel forms, with anusvara and visarga examples identified separately from vowel
+signs. Previous/Next stay inside the selected set. Back walks up the selection
+hierarchy; the grid button returns directly to all categories.
+The inventory includes labelled uncommon traditional vowels and ఱ. The traditional entry క్ష
+is explicitly identified as a conjunct. Related marks ం and ః are separate from
+vowels and shown with అ as a carrier, rather than counted as extra vowels.
+The inventory and order live in `lib/features/writing/writing_letters.dart`;
+the UI derives its groups and navigation from that data. Historical letters,
+vattulu and further conjunct lessons are outside this review. Guninthalu references
+compose complete consonant strings with Telugu signs, without splitting Telugu
+text into UTF-16 code units. New references still require Telugu language review.
+
+Writing uses the existing Home FeatureCard with original notebook/pencil
+artwork and the app's blue gradient, and retains a white writing surface on a
+warm cream background. The category chooser uses the existing blue,
+purple, orange and teal colour family, not a separate global theme.
+New screens and activities should start from the existing Telugu Padakeli
+layout and reusable components, not an independent visual template. Writing
+reuses the Home FeatureCard (with a compact chooser variant) and shares Classic
+Padakeli's selection template and raised pastel card surfaces, with a gentler
+cream/lavender backdrop and peach letter tiles for writing. Each consonant's
+forms appear together without pagination; larger accessibility text can scroll
+rather than shrink. Keep the practice paper light and uncluttered; do not reduce its usable drawing space
+for decoration.
+The blue Writing header has a Telugu/EN switch for Writing's interface,
+instructions, help and tool labels; letters and Roman reading guides remain
+visible in either mode. English is the initial interface language. The choice
+survives Writing navigation and tab changes during this app session only,
+without changing global settings or saved progress. Large-text layouts expose
+the same choice through a language menu to preserve readable text and targets.
+The switch sits beside the title in a compact, single-row header. Narrow
+practice screens also use the menu so the title and drawing tools are not crowded.
+It includes a square
+finger/stylus page, four pencil colours, a whole-stroke eraser, Undo, undoable
+Clear, a reference toggle and unscored side-by-side self-comparison. Drawings
+survive letter and bottom-tab changes while the app remains open, but are
+cleared on app restart or app progress reset. They are never persisted,
+uploaded or added to game progress. Input is normalized independently of the
+display size, and a canvas gesture cannot scroll the surrounding page.
+Normal-height phones keep the controls and main action visible; tablets use
+a larger page beside a toolbox. Short displays and enlarged text can scroll.
+
+The pale letters are printed references rendered with the app's bundled Telugu
+font, **not handwriting stroke paths**. There is no inferred stroke order,
+direction coaching, pronunciation playback, correctness score or handwriting
+recognition. Reviewed, independently authored handwriting centreline data must
+be visually validated for అ before adding animated/directional teaching paths
+or expanding that teaching curriculum. The references are not a reviewed
+handwriting curriculum. Language/education review and native iOS review are still
+required before release. No competitor artwork, layouts or source are included.
+
+### Existing application
+
 - Tirumala opening on every fresh launch; family Welcome appears once. Warm
   resume preserves the current screen. Existing illustration credits remain.
 - Home prioritizes Classic, Kids and a real saved Resume action. Daily Puzzle

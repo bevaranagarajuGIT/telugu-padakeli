@@ -23,9 +23,11 @@ class FeatureCard extends StatefulWidget {
     required this.foreground,
     required this.onTap,
     this.artwork,
+    this.illustration,
     this.status,
     this.gradient,
     this.expandArtwork = false,
+    this.compact = false,
     super.key,
   });
 
@@ -36,9 +38,11 @@ class FeatureCard extends StatefulWidget {
   final Color foreground;
   final VoidCallback onTap;
   final FeatureCardArtwork? artwork;
+  final Widget? illustration;
   final String? status;
   final Gradient? gradient;
   final bool expandArtwork;
+  final bool compact;
 
   @override
   State<FeatureCard> createState() => _FeatureCardState();
@@ -55,15 +59,17 @@ class _FeatureCardState extends State<FeatureCard> {
       borderRadius: BorderRadius.circular(18),
     );
     final artwork = SizedBox(
-      height: 104,
-      child: widget.artwork == null
-          ? Icon(widget.icon, size: 48, color: widget.foreground)
-          : Image.asset(
-              widget.artwork!.asset,
-              fit: BoxFit.contain,
-              excludeFromSemantics: true,
-              cacheWidth: 456,
-            ),
+      height: widget.compact ? 72 : 104,
+      child:
+          widget.illustration ??
+          (widget.artwork == null
+              ? Icon(widget.icon, size: 48, color: widget.foreground)
+              : Image.asset(
+                  widget.artwork!.asset,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  cacheWidth: 456,
+                )),
     );
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,8 +127,10 @@ class _FeatureCardState extends State<FeatureCard> {
                   borderRadius: border.borderRadius,
                 ),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 204),
-                  padding: const EdgeInsets.all(14),
+                  constraints: BoxConstraints(
+                    minHeight: widget.compact ? 168 : 204,
+                  ),
+                  padding: EdgeInsets.all(widget.compact ? 12 : 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -138,6 +146,7 @@ class _FeatureCardState extends State<FeatureCard> {
                             child: PremiumTeluguText(
                               widget.subtitle,
                               style: textTheme.bodyLarge?.copyWith(
+                                fontSize: widget.compact ? 14 : null,
                                 color: widget.foreground,
                                 fontFamily: 'Roboto',
                                 fontWeight: FontWeight.w500,

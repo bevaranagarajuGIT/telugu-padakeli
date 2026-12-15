@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../shared/widgets/eraser_icon.dart';
 import '../services/diagnostics.dart';
 
 import '../app/theme/app_colors.dart';
@@ -1433,7 +1434,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
                     'అక్షరం తీసేయి',
                     'Clear letter',
                     'ఎంచుకున్న గడిలోని అక్షరం తీసేయి.\nErase the letter in the selected cell.',
-                    const _EraseLetterIcon(),
+                    const EraserIcon(),
                     AppColors.gold,
                     AppColors.ink,
                     () => _clearCell(),
@@ -1975,55 +1976,6 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       ),
     );
   }
-}
-
-class _EraseLetterIcon extends StatelessWidget {
-  const _EraseLetterIcon();
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: const Size.square(20),
-    painter: _EraseLetterPainter(
-      IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
-    ),
-  );
-}
-
-class _EraseLetterPainter extends CustomPainter {
-  const _EraseLetterPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 24, size.height / 24);
-    final outline = Path()
-      ..moveTo(4, 12)
-      ..lineTo(12, 4)
-      ..quadraticBezierTo(13.5, 2.5, 15, 4)
-      ..lineTo(21, 10)
-      ..quadraticBezierTo(22.5, 11.5, 21, 13)
-      ..lineTo(13, 21)
-      ..lineTo(8, 21)
-      ..lineTo(4, 17)
-      ..quadraticBezierTo(1.5, 14.5, 4, 12)
-      ..close();
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(outline, stroke);
-    canvas.drawLine(const Offset(8, 8), const Offset(17, 17), stroke);
-    canvas.drawLine(const Offset(13, 21), const Offset(22, 21), stroke);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_EraseLetterPainter oldDelegate) =>
-      color != oldDelegate.color;
 }
 
 class _ClueList extends StatelessWidget {
