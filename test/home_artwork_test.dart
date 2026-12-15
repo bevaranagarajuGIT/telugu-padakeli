@@ -178,6 +178,73 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  for (final (width, scale, dark) in [
+    (390.0, 1.0, false),
+    (320.0, 2.0, true),
+  ]) {
+    testWidgets(
+      'Writing precedes Home shortcuts at $width, scale=$scale, dark=$dark',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final opened = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dark ? AppTheme.dark(1) : AppTheme.light(1),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: true,
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: HomeScreen(
+                onClassic: () {},
+                onLearn: () {},
+                onProgress: () => opened.add('progress'),
+                onSettings: () {},
+                onDaily: () => opened.add('daily'),
+                onRiddles: () {},
+                onWriting: () => opened.add('writing'),
+                hasSavedLearning: true,
+              ),
+              bottomNavigationBar: BottomNavigation(
+                selectedIndex: 0,
+                writingEnabled: true,
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final writing = tester.getRect(
+          find.byKey(const ValueKey('home-writing')),
+        );
+        final riddles = tester.getRect(
+          find.byKey(const ValueKey('home-riddles')),
+        );
+        expect(writing.top, greaterThan(riddles.bottom));
+        for (final action in ['daily', 'progress']) {
+          expect(
+            tester.getRect(find.byKey(ValueKey('home-$action'))).top,
+            greaterThan(writing.bottom),
+          );
+        }
+        for (final action in ['writing', 'daily', 'progress']) {
+          final target = find.byKey(ValueKey('home-$action'));
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          expect(tester.takeException(), isNull);
+        }
+        expect(opened, ['writing', 'daily', 'progress']);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
   for (final (width, scale) in [
     (320.0, 1.0),
     (390.0, 1.2),

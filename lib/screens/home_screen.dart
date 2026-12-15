@@ -203,6 +203,27 @@ class HomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                           ],
+                          if (onWriting != null) ...[
+                            FeatureCard(
+                              key: const ValueKey('home-writing'),
+                              title: 'అక్షరాల రాత',
+                              subtitle: 'Practice writing',
+                              icon: Icons.draw_rounded,
+                              illustration: const WritingArtwork(),
+                              background: AppColors.actionBlue,
+                              foreground: Colors.white,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  AppColors.actionBlue,
+                                  AppColors.deepBlue,
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              onTap: onWriting!,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                           Builder(
                             builder: (context) {
                               final shortcuts = [
@@ -257,27 +278,6 @@ class HomeScreen extends StatelessWidget {
                               );
                             },
                           ),
-                          if (onWriting != null) ...[
-                            const SizedBox(height: 12),
-                            FeatureCard(
-                              key: const ValueKey('home-writing'),
-                              title: 'అక్షరాల రాత',
-                              subtitle: 'Practice writing',
-                              icon: Icons.draw_rounded,
-                              illustration: const WritingArtwork(),
-                              background: AppColors.actionBlue,
-                              foreground: Colors.white,
-                              gradient: const LinearGradient(
-                                colors: [
-                                  AppColors.actionBlue,
-                                  AppColors.deepBlue,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              onTap: onWriting!,
-                            ),
-                          ],
                           if (!hasActivePuzzle && !hasSavedLearning)
                             Padding(
                               padding: const EdgeInsets.only(top: 16),
