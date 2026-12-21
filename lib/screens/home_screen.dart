@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme/app_colors.dart';
+import '../features/culture/culture_artwork.dart';
 import '../features/writing/writing_artwork.dart';
 import '../shared/widgets/app_header.dart';
 import '../shared/widgets/feature_card.dart';
@@ -17,6 +18,7 @@ class HomeScreen extends StatelessWidget {
     this.onRiddles,
     this.onResume,
     this.onWriting,
+    this.onCulture,
     this.hasActivePuzzle = false,
     this.hasSavedLearning = false,
     this.storageNotice,
@@ -31,6 +33,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onRiddles;
   final VoidCallback? onResume;
   final VoidCallback? onWriting;
+  final VoidCallback? onCulture;
   final bool hasActivePuzzle;
   final bool hasSavedLearning;
   final String? storageNotice;
@@ -221,6 +224,19 @@ class HomeScreen extends StatelessWidget {
                                 end: Alignment.bottomRight,
                               ),
                               onTap: onWriting!,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          if (onCulture != null) ...[
+                            FeatureCard(
+                              key: const ValueKey('home-culture'),
+                              title: 'మన సంస్కృతి',
+                              subtitle: 'Telugu Culture',
+                              icon: Icons.calendar_month_rounded,
+                              illustration: const CultureHomeArtwork(),
+                              background: AppColors.purple,
+                              foreground: Colors.white,
+                              onTap: onCulture!,
                             ),
                             const SizedBox(height: 12),
                           ],

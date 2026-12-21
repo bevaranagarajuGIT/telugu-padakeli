@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../shared/widgets/activity_language_selector.dart';
 import '../../widgets/premium_telugu_text.dart';
 
 enum WritingLanguage {
@@ -58,90 +59,13 @@ class WritingHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
       actions: [
         ...actions,
-        Padding(
-          padding: const EdgeInsets.only(left: 4, right: 8),
-          child: useMenu
-              ? PopupMenuButton<WritingLanguage>(
-                  key: const ValueKey('writing-language-menu'),
-                  tooltip: language.label('భాష మార్చండి', 'Change language'),
-                  initialValue: language,
-                  onSelected: onLanguageChanged,
-                  icon: const Icon(Icons.translate_rounded),
-                  itemBuilder: (context) => [
-                    for (final option in WritingLanguage.values)
-                      CheckedPopupMenuItem(
-                        key: ValueKey('writing-language-${option.name}'),
-                        value: option,
-                        checked: option == language,
-                        child: Text(option.label('తెలుగు', 'English')),
-                      ),
-                  ],
-                )
-              : SizedBox(
-                  width: 104,
-                  height: 48,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        child: SizedBox(
-                          height: 32,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.deepBlue,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.6),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          for (final option in WritingLanguage.values)
-                            Expanded(
-                              child: Semantics(
-                                selected: option == language,
-                                child: TextButton(
-                                  key: ValueKey(
-                                    'writing-language-${option.name}',
-                                  ),
-                                  onPressed: () => onLanguageChanged(option),
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(48, 32),
-                                    padding: EdgeInsets.zero,
-                                    foregroundColor: option == language
-                                        ? AppColors.ink
-                                        : Colors.white,
-                                    backgroundColor: option == language
-                                        ? AppColors.gold
-                                        : Colors.transparent,
-                                    shape: const StadiumBorder(),
-                                    tapTargetSize: MaterialTapTargetSize.padded,
-                                  ),
-                                  child: Text(
-                                    option.label('తెలుగు', 'EN'),
-                                    semanticsLabel: option.label(
-                                      'తెలుగు',
-                                      'English',
-                                    ),
-                                    style: const TextStyle(
-                                      fontFamily: PremiumTeluguText.fontFamily,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+        ActivityLanguageSelector(
+          isTelugu: language == WritingLanguage.telugu,
+          onChanged: (telugu) => onLanguageChanged(
+            telugu ? WritingLanguage.telugu : WritingLanguage.english,
+          ),
+          keyPrefix: 'writing-language',
+          useMenu: useMenu,
         ),
       ],
     );

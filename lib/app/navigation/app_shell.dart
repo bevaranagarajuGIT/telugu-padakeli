@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/culture/culture_screen.dart';
 import '../../features/writing/writing_screen.dart';
 import '../../screens/home_screen.dart';
 import '../../screens/kids_learning_screen.dart';
@@ -17,10 +18,12 @@ import '../../shared/widgets/bottom_navigation.dart';
 class AppShell extends StatefulWidget {
   const AppShell({
     this.writingEnabled = const bool.fromEnvironment('ENABLE_AKSHARA_WRITING'),
+    this.cultureEnabled = const bool.fromEnvironment('ENABLE_TELUGU_CULTURE'),
     super.key,
   });
 
   final bool writingEnabled;
+  final bool cultureEnabled;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -32,6 +35,7 @@ class _AppShellState extends State<AppShell> {
   bool _settingsOpen = false;
   bool _dailyOpen = false;
   bool _riddlesOpen = false;
+  bool _cultureOpen = false;
   int _resumeRequest = 0;
   int? _classicPuzzleId;
   int _classicPuzzleRequest = 0;
@@ -135,6 +139,25 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  Future<void> _openCulture() async {
+    if (_cultureOpen) return;
+    final diagnostics = context.read<Diagnostics?>();
+    final previous = diagnostics?.screen;
+    final level = diagnostics?.level;
+    diagnostics?.location(DiagnosticScreen.culture);
+    context.read<EngagementAudioManager?>()?.stop();
+    context.read<PronunciationAudioManager?>()?.stop();
+    setState(() => _cultureOpen = true);
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const CultureScreen()),
+      );
+    } finally {
+      if (mounted) setState(() => _cultureOpen = false);
+      if (previous != null) diagnostics?.location(previous, level: level);
+    }
+  }
+
   void _select(int index) {
     final diagnostics = context.read<Diagnostics?>();
     if (_selectedIndex != index) {
@@ -190,7 +213,8 @@ class _AppShellState extends State<AppShell> {
                   _selectedIndex == 0 &&
                   !_settingsOpen &&
                   !_dailyOpen &&
-                  !_riddlesOpen,
+                  !_riddlesOpen &&
+                  !_cultureOpen,
               child: HomeScreen(
                 hasActivePuzzle: saved?.hasClassic ?? false,
                 hasSavedLearning: saved?.lastDestination != null,
@@ -203,6 +227,7 @@ class _AppShellState extends State<AppShell> {
                 onRiddles: _openRiddles,
                 onResume: _resume,
                 onWriting: widget.writingEnabled ? () => _select(4) : null,
+                onCulture: widget.cultureEnabled ? _openCulture : null,
               ),
             ),
             _visited.contains(1)

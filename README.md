@@ -31,6 +31,37 @@ Diagnostic failures never block gameplay or change learning/recovery data.
 
 ## Current features
 
+### Telugu Culture review
+
+`flutter run --dart-define=ENABLE_TELUGU_CULTURE=true` enables
+Home > Telugu Culture on the review branch. It is off by default and adds no
+bottom-navigation destination. Add `--dart-define=ENABLE_AKSHARA_WRITING=true`
+to review Writing alongside it.
+
+The original, offline activity introduces seven weekdays, twelve named Telugu
+lunar months and six traditional seasons. Three separate category cards lead
+to one readable name at a time, with a direct name picker and Previous/Next.
+The final Next becomes Categories; system Back returns to categories before
+leaving the activity. Telugu names and Roman reading guides remain visible;
+the shared Telugu/EN header switch changes explanatory text locally without changing settings,
+game saves, rewards or Resume. No pronunciation audio or live date calculation
+is provided. It reuses the app's selection background/card shell, colours and
+fonts with an original colourful muggu Home illustration, shaded mango leaves,
+marigolds and lamps, plus calendar illustrations inside the activity. Artwork
+keeps its proportions on wide cards.
+Culture and Writing reuse `ActivityLanguageSelector` for the gold selected-language
+control, with a language menu for enlarged text (and crowded Writing toolbars).
+
+Month/season pairs use traditional lunar-month grouping, not fixed Gregorian
+dates or a local weather forecast. Adhika masam is mentioned rather than
+claiming every year has exactly twelve months. Content order and pairings were
+cross-checked against
+[Telugu months and ruthuvulu](https://www.ssbhakthi.com/en/articles/telugu-months-and-ruthuvulu);
+the prose and artwork are independently authored. Telugu language/education
+review and native iOS review are still required before release. Festivals,
+tithis, the sixty-year cycle, quizzes and progress tracking are outside this
+first review.
+
 ### Writing activity review
 
 `flutter run --dart-define=ENABLE_AKSHARA_WRITING=true` enables an isolated
