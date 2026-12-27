@@ -139,26 +139,23 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  Future<void> _openCulture() async {
+  // Culture is shown inside the Home tab so the bottom tabs stay available.
+  void _openCulture() {
     if (_cultureOpen) return;
-    final diagnostics = context.read<Diagnostics?>();
-    final previous = diagnostics?.screen;
-    final level = diagnostics?.level;
-    diagnostics?.location(DiagnosticScreen.culture);
+    context.read<Diagnostics?>()?.location(DiagnosticScreen.culture);
     context.read<EngagementAudioManager?>()?.stop();
     context.read<PronunciationAudioManager?>()?.stop();
     setState(() => _cultureOpen = true);
-    try {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => const CultureScreen()),
-      );
-    } finally {
-      if (mounted) setState(() => _cultureOpen = false);
-      if (previous != null) diagnostics?.location(previous, level: level);
-    }
+  }
+
+  void _closeCulture() {
+    if (!_cultureOpen) return;
+    context.read<Diagnostics?>()?.location(DiagnosticScreen.home);
+    setState(() => _cultureOpen = false);
   }
 
   void _select(int index) {
+    if (_cultureOpen) _closeCulture();
     final diagnostics = context.read<Diagnostics?>();
     if (_selectedIndex != index) {
       _tabLevels[_selectedIndex] = diagnostics?.level;
@@ -192,6 +189,7 @@ class _AppShellState extends State<AppShell> {
     if (saved != null && saved.resetRevision != _resetRevision) {
       _resetRevision = saved.resetRevision;
       _selectedIndex = 0;
+      _cultureOpen = false;
       _classicPuzzleId = null;
       _classicPuzzleRequest = 0;
       _visited
@@ -208,27 +206,46 @@ class _AppShellState extends State<AppShell> {
           key: ValueKey(_resetRevision),
           index: _selectedIndex,
           children: [
-            TickerMode(
-              enabled:
-                  _selectedIndex == 0 &&
-                  !_settingsOpen &&
-                  !_dailyOpen &&
-                  !_riddlesOpen &&
-                  !_cultureOpen,
-              child: HomeScreen(
-                hasActivePuzzle: saved?.hasClassic ?? false,
-                hasSavedLearning: saved?.lastDestination != null,
-                storageNotice: saved?.storageError ?? saved?.recoveryNotice,
-                onClassic: () => _select(1),
-                onLearn: () => _select(2),
-                onProgress: () => _select(3),
-                onSettings: _openSettings,
-                onDaily: _openDaily,
-                onRiddles: _openRiddles,
-                onResume: _resume,
-                onWriting: widget.writingEnabled ? () => _select(4) : null,
-                onCulture: widget.cultureEnabled ? _openCulture : null,
-              ),
+            Stack(
+              children: [
+                Offstage(
+                  offstage: _cultureOpen,
+                  child: TickerMode(
+                    enabled:
+                        _selectedIndex == 0 &&
+                        !_settingsOpen &&
+                        !_dailyOpen &&
+                        !_riddlesOpen &&
+                        !_cultureOpen,
+                    child: HomeScreen(
+                      hasActivePuzzle: saved?.hasClassic ?? false,
+                      hasSavedLearning: saved?.lastDestination != null,
+                      storageNotice:
+                          saved?.storageError ?? saved?.recoveryNotice,
+                      onClassic: () => _select(1),
+                      onLearn: () => _select(2),
+                      onProgress: () => _select(3),
+                      onSettings: _openSettings,
+                      onDaily: _openDaily,
+                      onRiddles: _openRiddles,
+                      onResume: _resume,
+                      onWriting: widget.writingEnabled
+                          ? () => _select(4)
+                          : null,
+                      onCulture: widget.cultureEnabled ? _openCulture : null,
+                    ),
+                  ),
+                ),
+                if (_cultureOpen)
+                  TickerMode(
+                    enabled:
+                        _selectedIndex == 0 &&
+                        !_settingsOpen &&
+                        !_dailyOpen &&
+                        !_riddlesOpen,
+                    child: CultureScreen(onClose: _closeCulture),
+                  ),
+              ],
             ),
             _visited.contains(1)
                 ? TickerMode(

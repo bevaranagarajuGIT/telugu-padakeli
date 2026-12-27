@@ -262,4 +262,39 @@ void main() {
       expect(find.byKey(const ValueKey('home-resume')), findsOneWidget);
     },
   );
+
+  testWidgets('Culture keeps the bottom tabs visible and usable', (
+    tester,
+  ) async {
+    final progress = LearningProgress(MemoryLearningStore(), autoSave: false);
+    addTearDown(progress.dispose);
+    await progress.load();
+    await mount(
+      tester,
+      screen: const AppShell(cultureEnabled: true, writingEnabled: true),
+      progress: progress,
+    );
+    await tap(tester, 'home-culture');
+    await tap(tester, 'culture-topic-months');
+    expect(
+      find.byKey(const ValueKey('nav-home')).hitTestable(),
+      findsOneWidget,
+    );
+    final previous = tester.getRect(
+      find.byKey(const ValueKey('culture-previous')),
+    );
+    final tabs = tester.getRect(find.byType(NavigationBar));
+    expect(previous.bottom, lessThanOrEqualTo(tabs.top));
+
+    await tap(tester, 'nav-learn');
+    expect(find.byType(CultureScreen), findsNothing);
+    await tap(tester, 'nav-home');
+    expect(find.byKey(const ValueKey('home-culture')), findsOneWidget);
+
+    await tap(tester, 'home-culture');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(CultureScreen), findsNothing);
+    expect(find.byKey(const ValueKey('home-culture')), findsOneWidget);
+  });
 }

@@ -7,7 +7,10 @@ import 'culture_artwork.dart';
 import 'culture_content.dart';
 
 class CultureScreen extends StatefulWidget {
-  const CultureScreen({super.key});
+  const CultureScreen({this.onClose, super.key});
+
+  /// Closes Culture when it is shown inside the app's tabs instead of a route.
+  final VoidCallback? onClose;
 
   @override
   State<CultureScreen> createState() => _CultureScreenState();
@@ -38,6 +41,8 @@ class _CultureScreenState extends State<CultureScreen> {
   void _back() {
     if (_topic != null) {
       _navigate(null);
+    } else if (widget.onClose != null) {
+      widget.onClose!();
     } else {
       Navigator.of(context).pop();
     }
@@ -50,9 +55,9 @@ class _CultureScreenState extends State<CultureScreen> {
     final topic = _topic;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
     return PopScope<Object?>(
-      canPop: topic == null,
+      canPop: topic == null && widget.onClose == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _navigate(null);
+        if (!didPop) _back();
       },
       child: Scaffold(
         appBar: AppBar(
