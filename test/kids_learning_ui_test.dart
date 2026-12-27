@@ -635,12 +635,49 @@ void main() {
         find.byKey(const ValueKey('kids-activity-pictures')),
         findsOneWidget,
       );
+      final semantics = tester.ensureSemantics();
+      await tester.pump();
+      Finder badge(LearningCategory category) =>
+          find.byKey(ValueKey('kids-category-${category.name}'));
+      for (final category in LearningCategory.values) {
+        final target = badge(category);
+        final data = tester.getSemantics(target).getSemanticsData();
+        expect(data.label, contains('${category.english},'));
+        expect(data.label, contains('ages ${category.ages}'));
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(
+          find.descendant(of: target, matching: find.text(category.ages)),
+          findsOneWidget,
+        );
+      }
+      semantics.dispose();
       expect(
         find.byKey(const ValueKey('kids-activity-meanings')),
         findsNothing,
       );
-      expect(find.text('Picture matching'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('kids-trail-featured')),
+          matching: find.text('Picture matching'),
+        ),
+        findsOneWidget,
+      );
       await _tap(tester, find.byKey(const ValueKey('kids-category-explorers')));
+      expect(
+        find.descendant(
+          of: badge(LearningCategory.early),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: badge(LearningCategory.explorers),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('kids-activity-completion-0')),
         findsOneWidget,
@@ -664,14 +701,72 @@ void main() {
       );
       settings.setEnglishHelper(true);
       await tester.pumpAndSettle();
-      expect(find.text('Meaning match'), findsOneWidget);
-      expect(find.text('అర్థాన్ని గుర్తించు'), findsOneWidget);
+      final meanings = find.ancestor(
+        of: find.byKey(const ValueKey('kids-activity-meanings')),
+        matching: find.byType(Tooltip),
+      );
+      expect(
+        tester.widget<Tooltip>(meanings).message,
+        contains('Meaning match'),
+      );
+      expect(
+        tester.widget<Tooltip>(meanings).message,
+        contains('అర్థాన్ని గుర్తించు'),
+      );
       settings.setEnglishHelper(false);
       await tester.pumpAndSettle();
-      expect(find.text('Meaning match'), findsOneWidget);
+      expect(
+        tester.widget<Tooltip>(meanings).message,
+        contains('Meaning match'),
+      );
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('every age path has one trail stop per round, in order', (
+    tester,
+  ) async {
+    final settings = AppSettingsController();
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(_host(KidsLearningScreen(onBack: () {}), settings));
+    await tester.pumpAndSettle();
+
+    final trail = find.byKey(const ValueKey('kids-trail-stops'));
+    for (final category in LearningCategory.values) {
+      await _tap(
+        tester,
+        find.byKey(ValueKey('kids-category-${category.name}')),
+      );
+      final path = activities.where(
+        (item) => item.categories.contains(category),
+      );
+      final stops = find.descendant(of: trail, matching: find.byType(InkWell));
+      expect(
+        tester.widgetList<InkWell>(stops).map((stop) => stop.key),
+        orderedEquals([
+          ValueKey('kids-trail-stop-${path.first.id}'),
+          for (final activity in path.skip(1))
+            ValueKey('kids-activity-${activity.id}'),
+        ]),
+      );
+    }
+
+    final lastStop = find
+        .descendant(of: trail, matching: find.byType(InkWell))
+        .last;
+    await _tap(tester, lastStop);
+    final game = tester.widget<KidsActivityScreen>(
+      find.byType(KidsActivityScreen),
+    );
+    expect(
+      game.session.activity.id,
+      activities
+          .lastWhere(
+            (item) => item.categories.contains(LearningCategory.champions),
+          )
+          .id,
+    );
+  });
 
   for (final dark in [false, true]) {
     testWidgets(
@@ -844,6 +939,51 @@ void main() {
   );
 
   testWidgets(
+    'in-round English Helper shows the letter prompt and choices without restarting',
+    (tester) async {
+      final settings = AppSettingsController();
+      final session = KidsActivitySession(
+        activities.firstWhere(
+          (activity) => activity.englishTitle == 'Food letter friends',
+        ),
+        () {},
+      );
+      addTearDown(settings.dispose);
+      addTearDown(session.dispose);
+      await tester.pumpWidget(
+        _host(KidsActivityScreen(session: session), settings),
+      );
+      await tester.pumpAndSettle();
+
+      final toggle = find.byKey(const ValueKey('learning-english-helper'));
+      const prompt = 'Which word begins with this letter?';
+      final wrong = session.choices.firstWhere(
+        (choice) => choice.telugu != session.question.answer,
+      );
+      await _tap(
+        tester,
+        find.byKey(ValueKey('learning-choice-${wrong.telugu}')),
+      );
+      expect(find.text(prompt), findsNothing);
+
+      await _tap(tester, toggle);
+      expect(settings.englishHelper, isTrue);
+      expect(tester.widget<IconButton>(toggle).isSelected, isTrue);
+      expect(find.text(prompt), findsOneWidget);
+      expect(find.text('Tomato'), findsOneWidget);
+      expect(find.text('ట'), findsOneWidget);
+      expect(session.answerState, KidsAnswerState.incorrect);
+      expect(session.index, 0);
+
+      await _tap(tester, toggle);
+      expect(settings.englishHelper, isFalse);
+      expect(find.text(prompt), findsNothing);
+      expect(find.text('Tomato'), findsNothing);
+      expect(session.answerState, KidsAnswerState.incorrect);
+    },
+  );
+
+  testWidgets(
     'picture retry, completion, restart and dashboard star are real',
     (tester) async {
       final settings = AppSettingsController();
@@ -866,13 +1006,31 @@ void main() {
         );
         await _tap(tester, find.byKey(const ValueKey('learning-next')));
       }
-      expect(find.text('ఆట పూర్తయింది!'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('learning-completion-heading')),
+        findsOneWidget,
+      );
       await _tap(tester, find.byKey(const ValueKey('learning-restart')));
       expect(find.text('ప్రశ్న 1 / 5'), findsOneWidget);
       await _tap(tester, find.byTooltip('ఆటలకు వెళ్లు / Return to activities'));
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('kids-stars'))).data,
         '1',
+      );
+      final featured = find.byKey(const ValueKey('kids-trail-featured'));
+      expect(
+        find.descendant(
+          of: featured,
+          matching: find.byKey(const ValueKey('kids-activity-letters')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('kids-activity-pictures')),
+          matching: find.byIcon(Icons.star_rounded),
+        ),
+        findsOneWidget,
       );
       await _tap(tester, find.byKey(const ValueKey('kids-activity-pictures')));
       expect(find.text('ప్రశ్న 1 / 5'), findsOneWidget);
@@ -1124,10 +1282,10 @@ void main() {
       await _tap(tester, find.byTooltip('హోమ్‌కు వెళ్లు / Back to Home'));
       expect(find.text('Classic Padakeli'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('nav-learn')));
-      final chip = tester.widget<ChoiceChip>(
+      final badge = tester.widget<Semantics>(
         find.byKey(const ValueKey('kids-category-explorers')),
       );
-      expect(chip.selected, isTrue);
+      expect(badge.properties.selected, isTrue);
       await _tap(
         tester,
         find.byKey(const ValueKey('kids-activity-completion-0')),
@@ -1174,10 +1332,10 @@ void main() {
         }
         _completeSession(session);
         await tester.pumpAndSettle();
-        expect(find.text('Next level'), findsOneWidget);
+        expect(find.text('Next activity'), findsOneWidget);
         expect(find.text('Play again'), findsOneWidget);
-        expect(find.text('Return to activities'), findsOneWidget);
-        await _tap(tester, find.text('Next level'));
+        expect(find.text('Back to trail'), findsOneWidget);
+        await _tap(tester, find.text('Next activity'));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         session.dispose();
@@ -1213,6 +1371,22 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          final ageBadges = [
+            for (final category in LearningCategory.values)
+              tester.getRect(
+                find.byKey(ValueKey('kids-category-${category.name}')),
+              ),
+          ];
+          for (final badge in ageBadges) {
+            expect(badge.width, greaterThanOrEqualTo(48));
+            expect(badge.height, greaterThanOrEqualTo(48));
+            expect(badge.right, lessThanOrEqualTo(width - 16));
+          }
+          if (scale == 1.0) {
+            expect(ageBadges.map((badge) => badge.top).toSet(), hasLength(1));
+          } else {
+            expect(ageBadges.map((badge) => badge.top).toSet(), hasLength(3));
+          }
           await tester.ensureVisible(find.byKey(const ValueKey('kids-legacy')));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

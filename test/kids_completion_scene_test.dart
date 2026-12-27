@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:telugu_padakeli/app/theme/app_colors.dart';
 import 'package:telugu_padakeli/core/app_settings_controller.dart';
 import 'package:telugu_padakeli/core/app_theme.dart';
 import 'package:telugu_padakeli/core/kids_learning_controller.dart';
@@ -235,19 +234,20 @@ void main() {
     _finish(session);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('ఒక నక్షత్రం సంపాదించావు!'), findsOneWidget);
+    expect(find.byKey(const ValueKey('learning-earned-star')), findsOneWidget);
     expect(find.byKey(const ValueKey('completion-word')), findsNothing);
     expect(find.text(session.question.answer), findsNothing);
-    expect(
-      find.byKey(const ValueKey('special-phase-entrance')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('bal-hanuman-character')), findsNothing);
     expect(learning.stars, 1);
     expect(
       tester
-          .widget<Text>(find.byKey(const ValueKey('completion-star-count')))
+          .widget<Text>(find.byKey(const ValueKey('learning-star-total')))
           .data,
       '1',
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('ఒక నక్షత్రం సంపాదించావు!')),
+      findsOneWidget,
     );
     settings.setEnglishHelper(true);
     await tester.pumpAndSettle();
@@ -259,16 +259,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.byKey(const ValueKey('completion-star-flight')), findsNothing);
-    expect(find.text('You earned one star!'), findsNothing);
+    expect(find.byKey(const ValueKey('learning-earned-star')), findsNothing);
     expect(find.byKey(const ValueKey('completion-word')), findsNothing);
     expect(find.text(session.question.answer), findsNothing);
     expect(learning.stars, 1);
     expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('completion-star-count')))
-          .data,
-      '1',
+      find.descendant(
+        of: find.byKey(const ValueKey('learning-completion-heading')),
+        matching: find.text('Well done!'),
+      ),
+      findsOneWidget,
     );
+    expect(find.bySemanticsLabel(RegExp('1 star collected')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('You earned one star')), findsNothing);
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -285,6 +288,13 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.byKey(const ValueKey('completion-star-flight')), findsNothing);
+    expect(find.byKey(const ValueKey('learning-earned-star')), findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('learning-star-total')))
+          .data,
+      '1',
+    );
     expect(tester.binding.transientCallbackCount, 0);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -346,23 +356,18 @@ void main() {
         final viewport = tester.getRect(
           find.byKey(const ValueKey('kids-activity-completion-scroll')),
         );
-        final hanuman = tester.getRect(
-          find.byKey(const ValueKey('bal-hanuman-character')),
+        final heading = tester.getRect(
+          find.byKey(const ValueKey('learning-completion-heading')),
         );
-        expect(hanuman.top, greaterThanOrEqualTo(viewport.top));
-        expect(hanuman.bottom, lessThanOrEqualTo(viewport.bottom));
+        expect(heading.top, greaterThanOrEqualTo(viewport.top));
+        expect(heading.bottom, lessThanOrEqualTo(viewport.bottom));
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('bal-hanuman-character')),
-          findsOneWidget,
-        );
         expect(find.byKey(const ValueKey('completion-word')), findsNothing);
         expect(find.text(session.question.answer), findsNothing);
         expect(learning.stars, 1);
-        final stage = tester.widget<Container>(
-          find.byKey(const ValueKey('special-celebration-stage')),
-        );
-        final stageColor = (stage.decoration! as BoxDecoration).color!;
+        final stageColor = Theme.of(
+          tester.element(find.byType(KidsActivityScreen)),
+        ).scaffoldBackgroundColor;
         final praise = tester.widget<Text>(find.text('శభాష్!'));
         final praiseLuminance = praise.style!.color!.computeLuminance();
         final stageLuminance = stageColor.computeLuminance();
@@ -372,17 +377,17 @@ void main() {
               : (stageLuminance + 0.05) / (praiseLuminance + 0.05)),
           greaterThanOrEqualTo(3),
         );
-        final result = tester.widget<Container>(
+        final result = tester.getRect(
           find.byKey(const ValueKey('learning-completion-result')),
         );
-        expect(
-          (result.decoration! as BoxDecoration).color,
-          dark ? AppColors.darkSuccessBackground : AppColors.successBackground,
+        final primary = tester.getRect(
+          find.byKey(const ValueKey('learning-return')),
         );
+        expect(primary.top - result.bottom, greaterThanOrEqualTo(24));
         final replay = find.byKey(const ValueKey('learning-restart'));
         await Scrollable.ensureVisible(tester.element(replay), alignment: 0.5);
         await tester.pumpAndSettle();
-        expect(completionScroll.position.pixels, greaterThan(0));
+        expect(replay.hitTestable(), findsOneWidget);
         await tester.tap(replay);
         await tester.pumpAndSettle();
         expect(session.complete, isFalse);
@@ -430,10 +435,7 @@ void main() {
     _finish(session);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(
-      find.byKey(const ValueKey('special-phase-entrance')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('learning-earned-star')), findsOneWidget);
     final back = find.byKey(const ValueKey('learning-return'));
     await tester.ensureVisible(back);
     await tester.pump();
@@ -459,12 +461,15 @@ void main() {
       addTearDown(settings.dispose);
       addTearDown(learning.dispose);
       final session = learning.sessionFor(_activity());
+      final source = const KidsLearningService().getActivities();
+      final trail = [source[0], session.activity, source[1], source[2]];
       _finish(session);
       await tester.pumpWidget(
         _host(
           KidsActivityScreen(
             session: session,
             learning: learning,
+            trail: trail,
             onNext: () {},
           ),
           settings,
@@ -478,24 +483,54 @@ void main() {
       final scroll = tester.state<ScrollableState>(
         find.descendant(of: viewport, matching: find.byType(Scrollable)),
       );
-      expect(scroll.position.maxScrollExtent, 0);
+      // The smallest phone keeps the reward, trail and main button on screen;
+      // the two round buttons may scroll into view with English on.
+      if (size.height >= 700) {
+        expect(scroll.position.maxScrollExtent, 0);
+      } else {
+        expect(
+          find.byKey(const ValueKey('learning-next-activity')).hitTestable(),
+          findsOneWidget,
+        );
+        scroll.position.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+      }
       expect(
         find.byKey(const ValueKey('special-celebration-skip')),
         findsNothing,
       );
-      expect(
-        tester
-            .getSize(find.byKey(const ValueKey('bal-hanuman-character')))
-            .height,
-        lessThanOrEqualTo(112),
-      );
+      expect(find.byKey(const ValueKey('bal-hanuman-character')), findsNothing);
       for (final key in [
         'learning-restart',
         'learning-return',
         'learning-next-activity',
       ]) {
-        expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget);
+        final button = find.byKey(ValueKey(key));
+        expect(button.hitTestable(), findsOneWidget);
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
       }
+      final parrot = tester.getCenter(
+        find.byKey(const ValueKey('learning-trail-parrot')),
+      );
+      final nextStop = tester.getCenter(
+        find.byKey(const ValueKey('learning-trail-stop-2')),
+      );
+      expect(parrot.dx, closeTo(nextStop.dx, 0.5));
+      expect(parrot.dy, lessThan(nextStop.dy));
+      expect(find.text('Next stop: ${source[1].englishTitle}'), findsOneWidget);
+      final trailBox = tester.getRect(
+        find.byKey(const ValueKey('learning-completion-trail')),
+      );
+      final next = tester.getRect(
+        find.byKey(const ValueKey('learning-next-activity')),
+      );
+      final replay = tester.getRect(
+        find.byKey(const ValueKey('learning-restart')),
+      );
+      expect(next.top - trailBox.bottom, closeTo(28, 0.5));
+      expect(replay.top - next.bottom, greaterThanOrEqualTo(20));
+      expect(find.textContaining('One saved star per activity'), findsNothing);
       expect(learning.stars, 1);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -160,7 +160,7 @@ void main() {
                 const ValueKey('learning-completion-heading'),
               );
               final character = find.byKey(
-                const ValueKey('bal-hanuman-character'),
+                const ValueKey('learning-completion-result'),
               );
               final viewport = tester.getRect(
                 find.byKey(const ValueKey('kids-activity-completion-scroll')),
@@ -182,12 +182,15 @@ void main() {
                 lessThanOrEqualTo(viewport.bottom),
               );
               expect(Focus.of(tester.element(heading)).hasFocus, isTrue);
-              expect(
-                find
-                    .byKey(const ValueKey('learning-next-activity'))
-                    .hitTestable(),
-                findsOneWidget,
+              final advance = find.byKey(
+                const ValueKey('learning-next-activity'),
               );
+              await Scrollable.ensureVisible(
+                tester.element(advance),
+                alignment: 0.5,
+              );
+              await tester.pumpAndSettle();
+              expect(advance.hitTestable(), findsOneWidget);
               final replay = find.byKey(const ValueKey('learning-restart'));
               await Scrollable.ensureVisible(
                 tester.element(replay),
@@ -202,9 +205,12 @@ void main() {
               );
               await tester.pumpAndSettle();
               expect(back.hitTestable(), findsOneWidget);
-              await tester.tap(
-                find.byKey(const ValueKey('learning-next-activity')),
+              await Scrollable.ensureVisible(
+                tester.element(advance),
+                alignment: 0.5,
               );
+              await tester.pumpAndSettle();
+              await tester.tap(advance);
               expect(advanced, 1);
               expect(learning.stars, 1);
               expect(tester.takeException(), isNull);

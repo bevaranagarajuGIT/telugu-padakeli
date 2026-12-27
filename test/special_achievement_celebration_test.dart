@@ -319,8 +319,9 @@ void main() {
     expect(find.byKey(const ValueKey('learning-next-activity')), findsNothing);
     _finish(current.session);
     await tester.pump();
+    expect(find.byKey(const ValueKey('learning-earned-star')), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('special-phase-entrance')),
+      find.byKey(const ValueKey('learning-completion-trail')),
       findsOneWidget,
     );
     expect(current.learning!.stars, 1);

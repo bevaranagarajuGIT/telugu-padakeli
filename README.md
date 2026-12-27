@@ -70,11 +70,14 @@ The flag is off by default; the existing Home,
 four navigation tabs, games, Resume and saved progress remain unchanged.
 
 Writing opens to separate Vowels, Consonants, Guninthalu and Marks categories.
-Vowels use small sets; consonants use families rather than a long alphabet grid.
-Guninthalu use a consonant-family selector followed by one grid of printed
-vowel forms, with anusvara and visarga examples identified separately from vowel
-signs. Previous/Next stay inside the selected set. Back walks up the selection
-hierarchy; the grid button returns directly to all categories.
+Vowels use small sets; consonants use families. A set opens directly to a
+horizontal letter strip above the writing pad. Swipe to browse and tap a
+letter to practise it without leaving the pad.
+In Guninthalu, a family opens directly to the writing pad. The first strip
+switches consonants and the second shows the selected consonant's vowel forms,
+with anusvara and visarga identified separately from vowel signs.
+Previous/Next stay inside the selected set. Back returns to the set chooser;
+the grid button returns directly to all categories.
 The inventory includes labelled uncommon traditional vowels and ఱ. The traditional entry క్ష
 is explicitly identified as a conjunct. Related marks ం and ః are separate from
 vowels and shown with అ as a carrier, rather than counted as extra vowels.
@@ -92,10 +95,12 @@ New screens and activities should start from the existing Telugu Padakeli
 layout and reusable components, not an independent visual template. Writing
 reuses the Home FeatureCard (with a compact chooser variant) and shares Classic
 Padakeli's selection template and raised pastel card surfaces, with a gentler
-cream/lavender backdrop and peach letter tiles for writing. Each consonant's
-forms appear together without pagination; larger accessibility text can scroll
-rather than shrink. Keep the practice paper light and uncluttered; do not reduce its usable drawing space
-for decoration.
+cream/lavender backdrop. The letter strip uses colourful tiles and marks the
+current letter in blue with a checkmark. The practice view scrolls vertically
+on short screens or with larger accessibility text rather than shrinking the
+writing pad.
+Tracing guides are centered by their visible outlines. Each guide's longer
+dimension fills 75% of the pad without stretching the letter or its vowel sign.
 The blue Writing header has a Telugu/EN switch for Writing's interface,
 instructions, help and tool labels; letters and Roman reading guides remain
 visible in either mode. English is the initial interface language. The choice
@@ -285,8 +290,11 @@ required before release. No competitor artwork, layouts or source are included.
   Word-builder Undo and Reset use compact gold/violet icon buttons with bilingual labels
   and reduced-motion-aware press feedback. Large text stacks these controls;
   their existing editing and correct-answer locking behavior is unchanged.
-  The Hanuman completion card uses a compact side-by-side layout on phones and
-  stacks for enlarged text. The redundant Skip animation control is removed;
+  The Kids result is a short, playful “hop to the next stop” screen: one
+  శభాష్! cheer, a gold star with the total, and a mini-trail where the parrot
+  hops from the finished round to the next one. Next is a deep-blue trail-style
+  button; Play again (మళ్లీ) and Back to trail (దారి) are round icon buttons.
+  The full score and star summary is read by screen readers from the heading.
   Next, Replay and Return remain usable without waiting for the celebration.
   These suggested paths are not verified age assessments.
   All paths remain freely selectable: age suggestions are not ability restrictions
@@ -296,8 +304,9 @@ required before release. No competitor artwork, layouts or source are included.
   respecting reduced motion. Oversized feedback starts at its heading and remains
   scrollable without shrinking text. Scrolling answers/explanations never sits
   underneath the footer. Completion resets
-  scroll position, focuses and announces its heading, keeps Hanuman visible,
-  pins the main continuation, and leaves Replay/Return in the scrollable result.
+  scroll position and focuses and announces its heading. On the learning trail,
+  the result shows the trail and Next on common phones without scrolling; on
+  very small screens with English on, the round buttons may scroll into view.
 - Shared Telugu text adds a font-relative word gap (0.1 em beyond the font's
   natural space), scaling with app/system text size without spreading aksharas
   or changing answer text. English helper spacing is unchanged.
@@ -360,6 +369,21 @@ This is device-local convenience storage, **not** encrypted storage, a cloud
 backup or a guaranteed transactional database. Abrupt process termination before
 a pending write completes can lose the most recent change. Uninstalling or
 clearing application data removes progress.
+
+## Kids learning trail
+
+Learn opens on a parrot-guided trail. The illustrated age-path badges show
+each path's name and age range, with a check on the current path. The large
+Play or Resume button recommends the first round without a completion star in
+the selected age path. Every round in that path is a tappable stop on one
+scrollable trail. Completed stops show a star and can be replayed; kids can
+also jump ahead without unlocking stops. Existing saves and star rules are
+unchanged.
+
+The translate button in any Kids round toggles English Helper without
+leaving the question. English appears alongside Telugu, not in place of it.
+Results show the collected star total; the star pops only on the first clear.
+Replays show the same total without another reward.
 
 ## My Progress: metric definitions
 

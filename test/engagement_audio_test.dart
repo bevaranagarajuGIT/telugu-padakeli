@@ -325,7 +325,10 @@ void main() {
         backend.cues.where((c) => c == EngagementCue.reward),
         hasLength(1),
       );
-      expect(find.text('You earned one star!'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('learning-earned-star')),
+        findsOneWidget,
+      );
       session.restart();
       session.selectChoice(session.question.answer);
       session.check();
@@ -337,7 +340,7 @@ void main() {
         backend.cues.where((c) => c == EngagementCue.reward),
         hasLength(1),
       );
-      expect(find.text('You earned one star!'), findsNothing);
+      expect(find.byKey(const ValueKey('learning-earned-star')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       audio.dispose();
       learning.dispose();

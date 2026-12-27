@@ -1,15 +1,17 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/theme/app_colors.dart';
+import '../core/app_settings_controller.dart';
 import '../core/kids_learning_controller.dart';
 import '../models/kids_learning.dart';
 import '../services/engagement_audio_manager.dart';
 import '../services/pronunciation_audio_manager.dart';
+import '../shared/widgets/home_artwork.dart';
 import '../widgets/engagement_motion.dart';
-import '../widgets/special_achievement_celebration.dart';
 import '../widgets/kids_learning_text.dart';
 import '../widgets/learning_action_footer.dart';
 import '../widgets/pronunciation_button.dart';
@@ -19,11 +21,15 @@ class KidsActivityScreen extends StatefulWidget {
     required this.session,
     this.learning,
     this.onNext,
+    this.trail,
     super.key,
   });
   final KidsActivitySession session;
   final KidsLearningController? learning;
   final VoidCallback? onNext;
+
+  /// The current age path, used to show the finished round on the trail.
+  final List<KidsLearningActivity>? trail;
 
   @override
   State<KidsActivityScreen> createState() => _KidsActivityScreenState();
@@ -183,12 +189,13 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final englishHelper = context.select<AppSettingsController, bool>(
+      (settings) => settings.englishHelper,
+    );
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) => Scaffold(
-        bottomNavigationBar: session.complete
-            ? LearningActionFooter(child: _completionAction(context))
-            : _hasQuestionAction
+        bottomNavigationBar: !session.complete && _hasQuestionAction
             ? LearningActionFooter(child: _questionAction(context))
             : null,
         appBar: AppBar(
@@ -213,10 +220,27 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
           ),
           actions: [
             IconButton(
-              tooltip: 'మళ్లీ మొదలుపెట్టు / Restart activity',
-              onPressed: session.restart,
-              icon: const Icon(Icons.refresh_rounded),
+              key: const ValueKey('learning-english-helper'),
+              tooltip: englishHelper
+                  ? 'ఇంగ్లీష్ సహాయం దాచు / Hide English help'
+                  : 'ఇంగ్లీష్ సహాయం చూపు / Show English help',
+              isSelected: englishHelper,
+              style: IconButton.styleFrom(
+                backgroundColor: englishHelper
+                    ? Colors.white.withValues(alpha: 0.22)
+                    : null,
+              ),
+              onPressed: () => context
+                  .read<AppSettingsController>()
+                  .setEnglishHelper(!englishHelper),
+              icon: const Icon(Icons.translate_rounded),
             ),
+            if (!session.complete)
+              IconButton(
+                tooltip: 'మళ్లీ మొదలుపెట్టు / Restart activity',
+                onPressed: session.restart,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
           ],
         ),
         body: SafeArea(
@@ -228,7 +252,9 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                   ? 'kids-activity-completion-scroll'
                   : 'kids-activity-scroll',
             ),
-            padding: EdgeInsets.all(session.complete ? 8 : 20),
+            padding: session.complete
+                ? const EdgeInsets.fromLTRB(20, 24, 20, 28)
+                : const EdgeInsets.all(20),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
@@ -372,38 +398,75 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
     );
   }
 
+  // Same palette as the trail's Play button; the solid lower edge makes it a
+  // pressable game button.
   Widget _completionAction(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final face = dark ? AppColors.gold : AppColors.deepBlue;
+    final edge = dark ? const Color(0xFFB58A00) : const Color(0xFF06338A);
+    final ink = dark ? AppColors.ink : Colors.white;
+    final advance = widget.onNext != null;
     return TapFeedback(
-      child: FilledButton.icon(
-        key: ValueKey(
-          widget.onNext == null ? 'learning-return' : 'learning-next-activity',
+      enabled: !_leavingCompletion,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(color: edge, offset: const Offset(0, 6)),
+            BoxShadow(
+              color: face.withValues(alpha: 0.25),
+              offset: const Offset(0, 10),
+              blurRadius: 18,
+            ),
+          ],
         ),
-        onPressed: _leavingCompletion
-            ? null
-            : () => _leaveCompletion(
-                widget.onNext ?? () => Navigator.of(context).pop(),
-              ),
-        icon: const Icon(Icons.arrow_forward_rounded),
-        iconAlignment: IconAlignment.end,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.gold,
-          foregroundColor: AppColors.ink,
-          minimumSize: const Size(48, 56),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+        child: FilledButton(
+          key: ValueKey(advance ? 'learning-next-activity' : 'learning-return'),
+          onPressed: _leavingCompletion
+              ? null
+              : () => _leaveCompletion(
+                  widget.onNext ?? () => Navigator.of(context).pop(),
+                ),
+          style: FilledButton.styleFrom(
+            backgroundColor: face,
+            foregroundColor: ink,
+            elevation: 0,
+            minimumSize: const Size(48, 64),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
           ),
-        ),
-        label: KidsLearningText.control(
-          widget.onNext == null ? 'ఆటలకు వెళ్లు' : 'తరువాతి స్థాయి',
-          english: widget.onNext == null
-              ? 'Return to activities'
-              : 'Next level',
-          center: true,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w700,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: KidsLearningText.control(
+                  advance ? 'తరువాతి ఆట' : 'ఆటల దారికి వెళ్లు',
+                  english: advance ? 'Next activity' : 'Back to trail',
+                  center: true,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dark ? AppColors.deepBlue : AppColors.gold,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox.square(
+                  dimension: 36,
+                  child: Icon(
+                    advance ? Icons.play_arrow_rounded : Icons.map_rounded,
+                    color: dark ? Colors.white : AppColors.navy,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -871,17 +934,24 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
 
   Widget _completion(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final accent = dark
-        ? Color.lerp(AppColors.purple, Colors.white, 0.5)!
-        : AppColors.purple;
-    final successBackground = dark
-        ? AppColors.darkSuccessBackground
-        : AppColors.successBackground;
-    final successForeground = dark
-        ? AppColors.darkSuccessForeground
-        : AppColors.successForeground;
+    final questionCount = session.activity.questions.length;
+    final totalStars = widget.learning?.stars;
+    final earnedStar = _freshCompletion && session.earnedStarOnCompletion;
+    final trail = widget.trail;
+    final trailIndex =
+        trail?.indexWhere((item) => item.id == session.activity.id) ?? -1;
+    final telugu = [
+      'శభాష్! ఆట పూర్తయింది. ${session.score} / $questionCount ప్రశ్నలు.',
+      if (earnedStar) 'ఒక నక్షత్రం సంపాదించావు!',
+      if (totalStars != null) 'మొత్తం నక్షత్రాలు: $totalStars.',
+    ].join(' ');
+    final english = [
+      'Well done! Activity completed. ${session.score} of $questionCount.',
+      if (earnedStar) 'You earned one star!',
+      if (totalStars != null)
+        totalStars == 1 ? '1 star collected.' : '$totalStars stars collected.',
+    ].join(' ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -891,153 +961,384 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
           child: Semantics(
             header: true,
             liveRegion: true,
+            label: '$telugu / $english',
+            excludeSemantics: true,
             child: KidsLearningText(
-              'ఆట పూర్తయింది!',
+              'శభాష్!',
               key: const ValueKey('learning-completion-heading'),
-              english: 'Activity completed.',
+              english: 'Well done!',
               center: true,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: theme.textTheme.headlineLarge?.copyWith(
+                color: dark ? AppColors.gold : AppColors.purple,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
         ),
         const SizedBox(height: 8),
-        SpecialAchievementCelebration(
-          key: const ValueKey('learning-completion-motion'),
-          completed: session.complete,
-          animate: _freshCompletion,
-          earnedStar: session.earnedStarOnCompletion,
-          totalStars: widget.learning?.stars,
-        ),
-        const SizedBox(height: 8),
-        Container(
-          key: const ValueKey('learning-completion-result'),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: successBackground,
-            borderRadius: BorderRadius.circular(20),
+        _StarReward(total: totalStars, celebrate: earnedStar),
+        if (trail != null && trailIndex >= 0) ...[
+          const SizedBox(height: 20),
+          _TrailHop(
+            path: trail,
+            index: trailIndex,
+            completed: (id) =>
+                widget.learning?.completed(id) ?? id == session.activity.id,
+            animate: _freshCompletion,
           ),
-          child: Row(
-            children: [
-              Icon(Icons.verified_rounded, color: successForeground, size: 24),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (session.earnedStarOnCompletion)
-                      KidsLearningText(
-                        'ఒక నక్షత్రం సంపాదించావు!',
-                        english: 'You earned one star!',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: successForeground,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    KidsLearningText(
-                      '${session.score} / ${session.activity.questions.length} ప్రశ్నలు పూర్తి చేశావు.',
-                      english: 'All questions completed!',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: successForeground,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        KidsLearningText(
-          'ఒక్కో ఆటకు ఒక నక్షత్రం. మీ పురోగతి ఈ పరికరంలో ఉంటుంది.',
-          english:
-              'One saved star per activity. Replays never add duplicate stars.',
-          center: true,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 8),
-        _completionActions(context, accent: accent),
+        ],
+        const SizedBox(height: 28),
+        _completionAction(context),
+        const SizedBox(height: 20),
+        _completionActions(context),
       ],
     );
   }
 
-  Widget _completionActions(BuildContext context, {required Color accent}) {
+  Widget _completionActions(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 32,
+    runSpacing: 12,
+    children: [
+      _RoundAction(
+        key: const ValueKey('learning-restart'),
+        icon: Icons.replay_rounded,
+        color: const Color(0xFFFFE2C4),
+        darkColor: const Color(0xFF5A3A1E),
+        label: 'మళ్లీ',
+        english: 'Play again',
+        onPressed: _leavingCompletion ? null : session.restart,
+      ),
+      if (widget.onNext != null)
+        _RoundAction(
+          key: const ValueKey('learning-return'),
+          icon: Icons.map_rounded,
+          color: const Color(0xFFD4F5E3),
+          darkColor: const Color(0xFF1E4A38),
+          label: 'దారి',
+          english: 'Back to trail',
+          onPressed: _leavingCompletion
+              ? null
+              : () => _leaveCompletion(() => Navigator.of(context).pop()),
+        ),
+    ],
+  );
+}
+
+class _StarReward extends StatelessWidget {
+  const _StarReward({required this.total, required this.celebrate});
+  final int? total;
+  final bool celebrate;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final labelSize = MediaQuery.textScalerOf(
-          context,
-        ).scale(theme.textTheme.labelLarge?.fontSize ?? 14);
-        final sideBySide =
-            widget.onNext != null &&
-            constraints.maxWidth >= 240 &&
-            labelSize <= 20;
-        final width = sideBySide
-            ? (constraints.maxWidth - 8) / 2
-            : constraints.maxWidth;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            SizedBox(
-              width: width,
-              child: TapFeedback(
-                child: OutlinedButton(
-                  key: const ValueKey('learning-restart'),
-                  onPressed: _leavingCompletion ? null : session.restart,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: accent,
-                    backgroundColor: Color.alphaBlend(
-                      AppColors.purple.withValues(alpha: 0.06),
-                      scheme.surface,
-                    ),
-                    side: BorderSide(color: accent.withValues(alpha: 0.5)),
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+    final dark = theme.brightness == Brightness.dark;
+    return ExcludeSemantics(
+      child: EngagementTimeline(
+        duration: const Duration(milliseconds: 700),
+        animate: celebrate,
+        builder: (context, motion) => AnimatedBuilder(
+          animation: motion,
+          builder: (context, child) => Transform.scale(
+            scale: celebrate ? Curves.elasticOut.transform(motion.value) : 1,
+            child: child,
+          ),
+          child: Row(
+            key: const ValueKey('learning-completion-result'),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.star_rounded,
+                key: celebrate ? const ValueKey('learning-earned-star') : null,
+                color: AppColors.gold,
+                size: 64,
+                shadows: const [
+                  Shadow(
+                    color: Color(0x66B58A00),
+                    offset: Offset(0, 3),
+                    blurRadius: 4,
                   ),
-                  child: KidsLearningText.control(
-                    'మళ్లీ ఆడుదాం',
-                    english: 'Play again',
-                    center: true,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w700,
+                ],
+              ),
+              if (total != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '$total',
+                  key: const ValueKey('learning-star-total'),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: dark ? Colors.white : AppColors.navy,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A short window of the age path: the parrot hops from the finished round
+/// to the next one, and finished rounds show a gold star.
+class _TrailHop extends StatelessWidget {
+  const _TrailHop({
+    required this.path,
+    required this.index,
+    required this.completed,
+    required this.animate,
+  });
+
+  final List<KidsLearningActivity> path;
+  final int index;
+  final bool Function(String id) completed;
+  final bool animate;
+
+  static const _stop = 48.0;
+  static const _stopTop = 68.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final count = math.min(4, path.length);
+    final start = (index - 1).clamp(0, path.length - count);
+    final next = index + 1 < path.length ? path[index + 1] : null;
+    final target = next == null ? index : index + 1;
+    return Container(
+      key: const ValueKey('learning-completion-trail'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF193A56), Color(0xFF174A46)]
+              : const [Color(0xFFD8F5FF), Color(0xFFCFF2E0)],
+        ),
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: SizedBox(
+              height: _stopTop + _stop + 4,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final span = constraints.maxWidth - _stop;
+                  double x(int i) =>
+                      count == 1 ? span / 2 : span * (i - start) / (count - 1);
+                  return EngagementTimeline(
+                    duration: const Duration(milliseconds: 1100),
+                    animate: animate,
+                    builder: (context, motion) => AnimatedBuilder(
+                      animation: motion,
+                      builder: (context, _) {
+                        final t = Curves.easeInOutCubic.transform(
+                          ((motion.value - 0.3) / 0.7).clamp(0.0, 1.0),
+                        );
+                        final parrotX = x(index) + (x(target) - x(index)) * t;
+                        final lift = math.sin(math.pi * t) * 28;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              left: _stop / 2,
+                              right: _stop / 2,
+                              top: _stopTop + _stop / 2 - 6,
+                              height: 12,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: dark
+                                      ? const Color(0xFFBD985D)
+                                      : const Color(0xFFFFE4A3),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                            ),
+                            for (var i = start; i < start + count; i++)
+                              Positioned(
+                                left: x(i),
+                                top: _stopTop,
+                                width: _stop,
+                                height: _stop,
+                                child: _TrailStop(
+                                  key: ValueKey('learning-trail-stop-$i'),
+                                  round: i + 1,
+                                  done: completed(path[i].id),
+                                  target: next != null && i == target,
+                                ),
+                              ),
+                            Positioned(
+                              key: const ValueKey('learning-trail-parrot'),
+                              left: parrotX + _stop / 2 - 32,
+                              top: _stopTop - 62 - lift,
+                              width: 64,
+                              height: 64,
+                              child: Image.asset(
+                                HomeArtwork.welcome,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => Icon(
+                                  Icons.flutter_dash,
+                                  size: 48,
+                                  color: dark ? Colors.white : AppColors.navy,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          KidsLearningText(
+            next == null
+                ? 'దారి మొత్తం పూర్తయింది!'
+                : 'తరువాతి మజిలీ: ${next.title}',
+            english: next == null
+                ? 'You finished the trail!'
+                : 'Next stop: ${next.englishTitle}',
+            center: true,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: dark ? Colors.white : AppColors.deepBlue,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrailStop extends StatelessWidget {
+  const _TrailStop({
+    required this.round,
+    required this.done,
+    required this.target,
+    super.key,
+  });
+
+  final int round;
+  final bool done;
+  final bool target;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: done
+          ? AppColors.gold
+          : target
+          ? Colors.white
+          : const Color(0xFFE7EEF8),
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: target ? AppColors.deepBlue : Colors.white,
+        width: 4,
+      ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x22000000),
+          offset: Offset(0, 3),
+          blurRadius: 4,
+        ),
+      ],
+    ),
+    child: Center(
+      child: done
+          ? const Icon(Icons.star_rounded, color: Color(0xFF936000), size: 26)
+          : FittedBox(
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(
+                  '$round',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: target
+                        ? AppColors.deepBlue
+                        : const Color(0xFF6B7A90),
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             ),
-            if (widget.onNext != null)
-              SizedBox(
-                width: width,
-                child: TextButton(
-                  key: const ValueKey('learning-return'),
-                  onPressed: _leavingCompletion
-                      ? null
-                      : () =>
-                            _leaveCompletion(() => Navigator.of(context).pop()),
-                  child: KidsLearningText.control(
-                    'ఆటలకు వెళ్లు',
-                    english: 'Return to activities',
-                    center: true,
-                    style: theme.textTheme.labelLarge?.copyWith(color: accent),
+    ),
+  );
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.icon,
+    required this.color,
+    required this.darkColor,
+    required this.label,
+    required this.english,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color darkColor;
+  final String label;
+  final String english;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? Colors.white : AppColors.navy;
+    return TapFeedback(
+      enabled: onPressed != null,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 96, minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: dark ? darkColor : color,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.navy.withValues(alpha: 0.18),
+                          offset: const Offset(0, 4),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: SizedBox.square(
+                      dimension: 60,
+                      child: Icon(icon, color: ink, size: 30),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  KidsLearningText.control(
+                    label,
+                    english: english,
+                    center: true,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-          ],
-        );
-      },
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
