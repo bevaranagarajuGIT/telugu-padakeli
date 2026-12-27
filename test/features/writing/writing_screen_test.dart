@@ -121,22 +121,20 @@ Future<void> _choose(WidgetTester tester, String id) async {
   final path = pathFor(writingCollections)!;
   final categories = find.byKey(const ValueKey('writing-all-categories'));
   if (categories.evaluate().isNotEmpty) await _tap(tester, categories);
-  for (final collection in path) {
+  final guninthalu = path.first.group == WritingLetterGroup.guninthalu;
+  for (final collection in guninthalu ? path.take(path.length - 1) : path) {
     await _tap(
       tester,
       find.byKey(ValueKey('writing-collection-${collection.id}')),
     );
   }
-  final target = find.byKey(ValueKey('writing-$id'));
-  await tester.scrollUntilVisible(
-    target,
-    220,
-    scrollable: find.descendant(
-      of: find.byKey(const ValueKey('writing-letter-picker')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await _tap(tester, target);
+  if (guninthalu) {
+    await _tap(
+      tester,
+      find.byKey(ValueKey('writing-base-${path.last.letters.first.id}')),
+    );
+  }
+  await _tap(tester, find.byKey(ValueKey('writing-$id')));
 }
 
 void main() {
@@ -159,6 +157,7 @@ void main() {
     tester,
   ) async {
     await _mount(tester, size: const Size(320, 800));
+    expect(find.text('Trace the letter with your finger.'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('writing-language-menu')));
     await _tap(tester, find.byKey(const ValueKey('writing-language-telugu')));
     expect(find.text('అక్షరం చూపు'), findsOneWidget);
@@ -195,14 +194,12 @@ void main() {
       expect(find.text('Show letter'), findsOneWidget);
       expect(_canvas(tester).session, same(session));
       expect(session.strokes.length, 1);
-      await _tap(tester, find.byKey(const ValueKey('writing-choose-letter')));
-      expect(find.text('Choose a letter to practise.'), findsOneWidget);
+      expect(find.byTooltip('Next letter'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('writing-language-telugu')));
-      expect(find.text('రాయడానికి ఒక అక్షరాన్ని ఎంచుకోండి.'), findsOneWidget);
+      expect(find.byTooltip('తరువాతి అక్షరం'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('nav-home')));
       await _tap(tester, find.byKey(const ValueKey('nav-writing')));
-      expect(find.text('రాయడానికి ఒక అక్షరాన్ని ఎంచుకోండి.'), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('writing-vowel-a')));
+      expect(find.byTooltip('తరువాతి అక్షరం'), findsOneWidget);
       expect(_canvas(tester).session, same(session));
       expect(session.strokes.length, 1);
       expect(settings.englishHelper, originalHelper);
@@ -216,6 +213,7 @@ void main() {
     await _mount(tester, startPractice: false);
     await _tap(tester, find.byKey(const ValueKey('writing-language-telugu')));
     await _choose(tester, 'mark-visarga');
+    expect(find.text('అక్షరం మీద వేలితో రాయండి.'), findsOneWidget);
     expect(
       find.text(
         'సాధన కోసం ః గుర్తును అతో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
@@ -223,6 +221,10 @@ void main() {
       findsOneWidget,
     );
     await _tap(tester, find.byTooltip('రాత సాధన గురించి'));
+    expect(
+      find.textContaining('అక్షరం మీద వేలితో లేదా స్టైలస్‌తో రాయండి.'),
+      findsOneWidget,
+    );
     expect(find.text('అర్థమైంది'), findsOneWidget);
     await _tap(tester, find.text('అర్థమైంది'));
     await _draw(tester);
@@ -379,6 +381,66 @@ void main() {
     expect(first.hasInk, isFalse);
     await _tap(tester, find.byKey(const ValueKey('writing-undo')));
     expect(first.hasInk, isTrue);
+  });
+
+  testWidgets('swiping browses letters without changing the inline pad', (
+    tester,
+  ) async {
+    await _mount(tester, size: const Size(360, 800), startPractice: false);
+    await _tap(tester, find.byKey(const ValueKey('writing-collection-vowels')));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('writing-collection-vowels-first')),
+    );
+    final strip = find.byKey(const ValueKey('writing-letter-strip'));
+    final first = find.byKey(const ValueKey('writing-vowel-a'));
+    final last = find.byKey(const ValueKey('writing-vowel-uu'));
+    Finder checkmarkIn(Finder tile) =>
+        find.descendant(of: tile, matching: find.byIcon(Icons.check_rounded));
+    final paper = find.byType(WritingCanvas);
+    final paperElement = tester.element(paper);
+    expect(tester.getRect(strip).bottom, lessThan(tester.getRect(paper).top));
+    expect(_canvas(tester).letter, 'అ');
+    expect(checkmarkIn(first), findsOneWidget);
+    expect(
+      tester.getSemantics(first),
+      isSemantics(
+        label: 'అ, a',
+        isButton: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(last.hitTestable(), findsNothing);
+    await _draw(tester);
+    final firstPage = _canvas(tester).session;
+
+    await tester.drag(strip, const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(_canvas(tester).session, same(firstPage));
+    expect(firstPage.strokes, hasLength(1));
+    expect(last.hitTestable(), findsOneWidget);
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(tester.element(paper), same(paperElement));
+    expect(_canvas(tester).letter, 'ఊ');
+    expect(_canvas(tester).session.hasInk, isFalse);
+    expect(checkmarkIn(first), findsNothing);
+    expect(checkmarkIn(last), findsOneWidget);
+    expect(
+      tester.getSemantics(last),
+      isSemantics(label: 'ఊ, oo', isSelected: true),
+    );
+    await _draw(tester);
+    final lastPage = _canvas(tester).session;
+
+    await tester.drag(strip, const Offset(260, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(first.hitTestable());
+    await tester.pumpAndSettle();
+    expect(_canvas(tester).session, same(firstPage));
+    expect(firstPage.strokes, hasLength(1));
+    expect(lastPage.strokes, hasLength(1));
   });
 
   testWidgets('self-comparison is unscored and Next opens the next letter', (
@@ -673,6 +735,28 @@ void main() {
     });
   }
 
+  testWidgets('tapping a form brings the following forms into view', (
+    tester,
+  ) async {
+    await _mount(tester);
+    await _choose(tester, 'guninthalu-consonant-ka-a');
+    final koo = find.byKey(
+      const ValueKey('writing-guninthalu-consonant-ka-uu'),
+    );
+    await tester.ensureVisible(koo);
+    await tester.pumpAndSettle();
+    await _tap(tester, koo);
+    expect(_canvas(tester).letter, 'కూ');
+    for (final next in ['r', 'rr']) {
+      expect(
+        find
+            .byKey(ValueKey('writing-guninthalu-consonant-ka-$next'))
+            .hitTestable(),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('guninthalu stay together and preserve separate practice ink', (
     tester,
   ) async {
@@ -684,18 +768,53 @@ void main() {
     expect(_canvas(tester).session.hasInk, isFalse);
     await _draw(tester);
     final guninthamPage = _canvas(tester).session;
-    await _tap(tester, find.byKey(const ValueKey('writing-choose-letter')));
-    expect(
-      find
-          .byKey(const ValueKey('writing-guninthalu-consonant-ka-au'))
-          .hitTestable(),
-      findsOneWidget,
+    final paper = tester.element(find.byType(WritingCanvas));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('writing-base-guninthalu-consonant-kha-a')),
+    );
+    expect(tester.element(find.byType(WritingCanvas)), same(paper));
+    expect(_canvas(tester).letter, 'ఖ');
+    expect(_canvas(tester).session.hasInk, isFalse);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('writing-base-guninthalu-consonant-ka-a')),
     );
     await _tap(
       tester,
-      find.byKey(const ValueKey('writing-guninthalu-consonant-ka-visarga')),
+      find.byKey(const ValueKey('writing-guninthalu-consonant-ka-ii')),
     );
+    expect(_canvas(tester).session, same(guninthamPage));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('writing-guninthalu-consonant-ka-anusvara')),
+    );
+    final strip = find.byKey(const ValueKey('writing-letter-strip'));
+    final last = find.byKey(
+      const ValueKey('writing-guninthalu-consonant-ka-visarga'),
+    );
+    await tester.drag(strip, const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(last.hitTestable(), findsNothing);
+    await _draw(tester);
+    await _tap(tester, find.byKey(const ValueKey('writing-done')));
+    await _tap(tester, find.text('Next letter'));
     expect(_canvas(tester).letter, 'కః');
+    expect(last.hitTestable(), findsOneWidget);
+    await _draw(tester);
+    await _tap(tester, find.byKey(const ValueKey('writing-done')));
+    await _tap(tester, find.text('Next letter'));
+    expect(_canvas(tester).letter, 'ఖ');
+    await _tap(tester, find.byKey(const ValueKey('writing-previous')));
+    expect(_canvas(tester).letter, 'కః');
+    await _tap(tester, find.byKey(const ValueKey('writing-next')));
+    expect(_canvas(tester).letter, 'ఖ');
+
+    final family = writingCollectionPath(
+      'guninthalu-consonant-ka',
+    ).reversed.elementAt(1);
+    final lastBase = family.children.last;
+    await _choose(tester, lastBase.letters.last.id);
     expect(
       tester
           .widget<IconButton>(find.byKey(const ValueKey('writing-next')))
@@ -704,10 +823,10 @@ void main() {
     );
     await _draw(tester);
     await _tap(tester, find.byKey(const ValueKey('writing-done')));
-    await _tap(tester, find.text('Choose another set'));
+    await _tap(tester, find.text('Choose another group'));
     expect(
       find
-          .byKey(const ValueKey('writing-collection-guninthalu-consonant-kha'))
+          .byKey(const ValueKey('writing-collection-guninthalu-pa'))
           .hitTestable(),
       findsOneWidget,
     );
@@ -719,7 +838,7 @@ void main() {
   });
 
   for (final size in [const Size(360, 800), const Size(390, 844)]) {
-    testWidgets('all guninthalu forms fit together above navigation at $size', (
+    testWidgets('each gunintham strip holds all forms above its pad at $size', (
       tester,
     ) async {
       await _mount(
@@ -731,42 +850,107 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('nav-writing')));
       for (final base in ['ka', 'ksha']) {
         await _choose(tester, 'guninthalu-consonant-$base-ii');
-        await _tap(tester, find.byKey(const ValueKey('writing-choose-letter')));
+        final strip = find.byKey(const ValueKey('writing-letter-strip'));
         final collection = writingCollectionPath(
           'guninthalu-consonant-$base',
         ).last;
-        final navTop = tester.getRect(find.byType(BottomNavigation)).top;
+        final paper = find.byType(WritingCanvas);
+        final bases = find.byKey(const ValueKey('writing-base-strip'));
+        expect(
+          tester.getRect(bases).bottom,
+          lessThan(tester.getRect(strip).top),
+        );
+        expect(
+          tester.getRect(strip).bottom,
+          lessThan(tester.getRect(paper).top),
+        );
+        expect(tester.getSize(paper).width, greaterThanOrEqualTo(236));
         for (final letter in collection.letters) {
-          final tile = find.byKey(ValueKey('writing-${letter.id}'));
-          expect(tile.hitTestable(), findsOneWidget);
-          expect(tester.getRect(tile).bottom, lessThanOrEqualTo(navTop));
-          expect(tester.getSize(tile).shortestSide, greaterThanOrEqualTo(70));
-          expect(find.text(letter.text), findsOneWidget);
+          final tile = find.descendant(
+            of: strip,
+            matching: find.byKey(ValueKey('writing-${letter.id}')),
+          );
+          expect(tile, findsOneWidget);
+          expect(tester.getSize(tile).shortestSide, greaterThanOrEqualTo(48));
         }
         final scroll = tester.state<ScrollableState>(
-          find.descendant(
-            of: find.byKey(const ValueKey('writing-letter-picker')),
-            matching: find.byType(Scrollable),
-          ),
+          find.descendant(of: strip, matching: find.byType(Scrollable)),
         );
-        expect(scroll.position.maxScrollExtent, 0);
-        expect(find.byKey(const ValueKey('writing-page-next')), findsNothing);
+        expect(scroll.position.maxScrollExtent, greaterThan(0));
         expect(tester.takeException(), isNull);
       }
     });
   }
 
-  testWidgets('single-grid guninthalu remain reachable with large dark text', (
+  testWidgets('guninthalu strip remains reachable with large dark text', (
     tester,
   ) async {
     await _mount(tester, scale: 2.5, dark: true, startPractice: false);
     await _choose(tester, 'guninthalu-consonant-ksha-visarga');
     expect(_canvas(tester).letter, 'క్షః');
-    await _tap(tester, find.byKey(const ValueKey('writing-choose-letter')));
     await _choose(tester, 'guninthalu-consonant-ka-a');
     expect(_canvas(tester).letter, 'క');
     expect(tester.takeException(), isNull);
   });
+
+  for (final category in writingCollections) {
+    testWidgets('all ${category.english} open and select directly in Writing', (
+      tester,
+    ) async {
+      await _mount(tester, size: const Size(390, 844), startPractice: false);
+
+      Future<void> open(WritingCollection collection) => _tap(
+        tester,
+        find.byKey(ValueKey('writing-collection-${collection.id}')),
+      );
+
+      Future<void> practice(WritingCollection set) async {
+        final strip = find.byKey(const ValueKey('writing-letter-strip'));
+        for (final letter in set.letters) {
+          final tile = find.descendant(
+            of: strip,
+            matching: find.byKey(ValueKey('writing-${letter.id}')),
+          );
+          await tester.ensureVisible(tile);
+          await tester.pump();
+          await tester.tap(tile.hitTestable());
+          await tester.pump();
+          expect(_canvas(tester).letter, letter.text, reason: letter.id);
+        }
+      }
+
+      await open(category);
+      if (category.children.isEmpty) {
+        await practice(category);
+      } else {
+        for (final group in category.children) {
+          await open(group);
+          expect(find.byType(WritingCanvas), findsOneWidget, reason: group.id);
+          if (group.children.isEmpty) {
+            await practice(group);
+          } else {
+            final bases = find.byKey(const ValueKey('writing-base-strip'));
+            for (final base in group.children) {
+              await _tap(
+                tester,
+                find.descendant(
+                  of: bases,
+                  matching: find.byKey(
+                    ValueKey('writing-base-${base.letters.first.id}'),
+                  ),
+                ),
+              );
+              await practice(base);
+            }
+          }
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(WritingCanvas), findsNothing);
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Android Back walks up the writing hierarchy before Home', (
     tester,
@@ -780,8 +964,7 @@ void main() {
     }
 
     await back();
-    expect(find.byKey(const ValueKey('writing-vowel-a')), findsOneWidget);
-    await back();
+    expect(find.byType(WritingCanvas), findsNothing);
     expect(
       find.byKey(const ValueKey('writing-collection-vowels-next')),
       findsOneWidget,

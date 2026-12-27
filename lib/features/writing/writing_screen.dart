@@ -37,7 +37,8 @@ class WritingScreen extends StatefulWidget {
 class _WritingScreenState extends State<WritingScreen> {
   final _sessions = <String, WritingSession>{};
   int _selected = 0;
-  WritingCollection? _collection;
+  int _base = 0;
+  WritingCollection? _practiceSet;
   WritingCollection? _browserStart;
   bool _choosing = true;
   bool _showReference = true;
@@ -49,7 +50,11 @@ class _WritingScreenState extends State<WritingScreen> {
     setState(() => _language = language);
   }
 
-  WritingLetter get _letter => _collection!.letters[_selected];
+  WritingCollection? get _family =>
+      _practiceSet?.children.isNotEmpty == true ? _practiceSet : null;
+  WritingCollection get _collection =>
+      _family?.children[_base] ?? _practiceSet!;
+  WritingLetter get _letter => _collection.letters[_selected];
   WritingSession get _session =>
       _sessions.putIfAbsent(_letter.id, WritingSession.new);
 
@@ -70,17 +75,18 @@ class _WritingScreenState extends State<WritingScreen> {
       content: SingleChildScrollView(
         child: Text(
           _language.label(
-            'వేలు లేదా స్టైలస్‌తో లేత అక్షరం ఆకారాన్ని అనుసరించండి. '
+            'అక్షరం మీద వేలితో లేదా స్టైలస్‌తో రాయండి. '
                 'గుర్తు పెట్టుకుని రాయడానికి అక్షరాన్ని దాచండి. పెన్సిల్‌కు తిరిగి రావడానికి రంగును ఎంచుకోండి.\n\n'
                 'రబ్బరు ఒక గీత మొత్తాన్ని చెరుపుతుంది. వెనక్కి తీసుకోండి బటన్‌తో చెరిపిన గీతలను లేదా పేజీని తిరిగి పొందవచ్చు.\n\n'
                 'ఇది అక్షరాల ఆకారాల సాధన మాత్రమే. గీతల క్రమాన్ని నేర్పే పాఠం లేదా చేతిరాతను గుర్తించే వ్యవస్థ కాదు. '
                 'గీతల క్రమం చూపడానికి ప్రత్యేకంగా తయారు చేసి సమీక్షించిన పాఠ్య సమాచారం అవసరం.\n\n'
-                'ముందుగా వర్గాన్ని, తరువాత చిన్న అక్షరాల సమూహాన్ని ఎంచుకోండి. గుణింతాలు హల్లుల వారీగా ఉన్నాయి. '
-                'ముందు, తరువాత బటన్లు ఎంచుకున్న సమూహంలోనే ఉంటాయి. ం, ః గుర్తులను అతో చూపిస్తాం; అవి అదనపు అచ్చులు కావు. '
+                'ముందుగా వర్గాన్ని, తరువాత చిన్న అక్షరాల సమూహాన్ని ఎంచుకోండి. మరిన్ని అక్షరాల కోసం వరుసను పక్కకు జరపండి. '
+                'రాయాల్సిన అక్షరాన్ని తాకండి. గుణింతాల కోసం పై వరుసలో హల్లును ఎంచుకోండి. '
+                'ముందు, తరువాత బటన్లు ఎంచుకున్న సమూహంలోనే ఉంటాయి; గుణింతాల్లో చివరి రూపం తరువాత తదుపరి హల్లుకు వెళ్తాయి. ం, ః గుర్తులను అతో చూపిస్తాం; అవి అదనపు అచ్చులు కావు. '
                 'అరుదైన రూపాలకు గమనికలు ఉన్నాయి. రోమన్ లిపి సూచనలు చదవడానికి మాత్రమే; ఆడియో కాదు.\n\n'
                 'యాప్ తెరిచి ఉన్నంతసేపే మీ రాత మెమరీలో ఉంటుంది. దాన్ని శాశ్వతంగా భద్రపరచము, '
                 'అప్‌లోడ్ చేయము లేదా ఆటల పురోగతిలో కలపము.',
-            'Use a finger or stylus to follow the pale printed letter. '
+            'Trace the letter with your finger or a stylus. '
                 'Hide the letter to practise from memory. Choose a colour to return '
                 'to the pencil.\n\n'
                 'The eraser removes a whole stroke. Undo also restores erased strokes '
@@ -88,8 +94,11 @@ class _WritingScreenState extends State<WritingScreen> {
                 'This is shape practice, not a stroke-order lesson or handwriting '
                 'recognition. Stroke-order animation needs separately authored and '
                 'reviewed teaching paths.\n\n'
-                'Choose a category, then a small letter group. Guninthalu are '
-                'organised by consonant. Previous and Next stay in the selected set. '
+                'Choose a category, then a small letter group. Swipe the row '
+                'sideways and tap a letter to practise it below. For Guninthalu, '
+                'choose a consonant in the top row and a form in the next row. '
+                'Previous and Next stay in the selected set. In Guninthalu, '
+                'Next continues to the next consonant after the last form. '
                 'The marks ం and ః '
                 'are shown with అ, separately from the vowels. Uncommon traditional '
                 'forms are labelled. Roman labels are reading guides, not audio.\n\n'
@@ -113,17 +122,49 @@ class _WritingScreenState extends State<WritingScreen> {
     setState(() => _selected = index);
   }
 
-  void _pickLetter({bool allCategories = false, bool chooseSet = false}) {
+  void _selectBase(int index) {
+    if (index == _base) return;
     _session.cancel();
-    final path = writingCollectionPath(_collection!.id);
     setState(() {
-      _browserStart = allCategories
-          ? null
-          : chooseSet
-          ? path.length > 1
-                ? path[path.length - 2]
-                : null
-          : _collection;
+      _base = index;
+      _selected = 0;
+    });
+  }
+
+  // In Guninthalu, Next and Previous carry over to the neighbouring consonant.
+  bool get _hasNext =>
+      _selected < _collection.letters.length - 1 ||
+      (_family != null && _base < _family!.children.length - 1);
+
+  bool get _hasPrevious => _selected > 0 || (_family != null && _base > 0);
+
+  void _goNext() {
+    if (_selected < _collection.letters.length - 1) {
+      _selectLetter(_selected + 1);
+    } else if (_hasNext) {
+      _selectBase(_base + 1);
+    }
+  }
+
+  void _goPrevious() {
+    if (_selected > 0) {
+      _selectLetter(_selected - 1);
+    } else if (_hasPrevious) {
+      _session.cancel();
+      setState(() {
+        _base--;
+        _selected = _collection.letters.length - 1;
+      });
+    }
+  }
+
+  void _pickSet({bool allCategories = false}) {
+    _session.cancel();
+    final path = writingCollectionPath(_practiceSet!.id);
+    setState(() {
+      _browserStart = !allCategories && path.length > 1
+          ? path[path.length - 2]
+          : null;
       _choosing = true;
     });
   }
@@ -131,8 +172,9 @@ class _WritingScreenState extends State<WritingScreen> {
   Future<void> _compare() async {
     if (_comparisonOpen || !_session.hasInk || _session.isDrawing) return;
     final selected = _selected;
-    final collection = _collection!;
+    final collection = _collection;
     final session = _session;
+    final hasNext = _hasNext;
     setState(() => _comparisonOpen = true);
     final action = await showModalBottomSheet<_ComparisonAction>(
       context: context,
@@ -161,18 +203,9 @@ class _WritingScreenState extends State<WritingScreen> {
                   Expanded(
                     child: _ComparisonPage(
                       label: _language.label('అక్షరం', 'Reference'),
-                      child: Center(
-                        child: FittedBox(
-                          child: Text(
-                            collection.letters[selected].text,
-                            style: const TextStyle(
-                              fontFamily: PremiumTeluguText.fontFamily,
-                              fontSize: 110,
-                              height: 1.3,
-                              color: AppColors.actionBlue,
-                            ),
-                          ),
-                        ),
+                      child: WritingReference(
+                        letter: collection.letters[selected].text,
+                        color: AppColors.actionBlue,
                       ),
                     ),
                   ),
@@ -195,7 +228,7 @@ class _WritingScreenState extends State<WritingScreen> {
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 20),
-              if (selected < collection.letters.length - 1)
+              if (hasNext)
                 _WritingButton(
                   language: _language,
                   telugu: 'తరువాతి అక్షరం',
@@ -206,8 +239,12 @@ class _WritingScreenState extends State<WritingScreen> {
               else
                 _WritingButton(
                   language: _language,
-                  telugu: 'మరో సమూహం ఎంచుకోండి',
-                  english: 'Choose another set',
+                  telugu: _family == null
+                      ? 'మరో సమూహం ఎంచుకోండి'
+                      : 'మరో వర్గం ఎంచుకోండి',
+                  english: _family == null
+                      ? 'Choose another set'
+                      : 'Choose another group',
                   onPressed: () =>
                       Navigator.pop(context, _ComparisonAction.anotherSet),
                 ),
@@ -225,14 +262,11 @@ class _WritingScreenState extends State<WritingScreen> {
       },
     );
     if (!mounted) return;
-    setState(() {
-      _comparisonOpen = false;
-      if (action == _ComparisonAction.next) {
-        _selected = selected + 1;
-      }
-    });
-    if (action == _ComparisonAction.anotherSet) {
-      _pickLetter(chooseSet: true);
+    setState(() => _comparisonOpen = false);
+    if (action == _ComparisonAction.next) {
+      _goNext();
+    } else if (action == _ComparisonAction.anotherSet) {
+      _pickSet();
     }
   }
 
@@ -243,12 +277,14 @@ class _WritingScreenState extends State<WritingScreen> {
         language: _language,
         onLanguageChanged: _changeLanguage,
         initialCollection: _browserStart,
-        selectedId: _collection == null ? null : _letter.id,
         active: widget.active,
         onBack: widget.onBack,
-        onSelected: (collection, index) => setState(() {
-          _collection = collection;
-          _selected = index;
+        onSelected: (collection) => setState(() {
+          if (_practiceSet?.id != collection.id) {
+            _base = 0;
+            _selected = 0;
+          }
+          _practiceSet = collection;
           _choosing = false;
         }),
       );
@@ -256,7 +292,7 @@ class _WritingScreenState extends State<WritingScreen> {
     return PopScope<Object?>(
       canPop: !widget.active,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && widget.active) _pickLetter();
+        if (!didPop && widget.active) _pickSet();
       },
       child: _practice(context),
     );
@@ -278,12 +314,12 @@ class _WritingScreenState extends State<WritingScreen> {
         title: _language.label('అక్షరాల రాత', 'Practice writing'),
         language: _language,
         onLanguageChanged: _changeLanguage,
-        leading: BackButton(onPressed: _pickLetter),
+        leading: BackButton(onPressed: _pickSet),
         actions: [
           IconButton(
             key: const ValueKey('writing-all-categories'),
             tooltip: _language.label('అన్ని వర్గాలు', 'All writing categories'),
-            onPressed: () => _pickLetter(allCategories: true),
+            onPressed: () => _pickSet(allCategories: true),
             icon: const Icon(Icons.grid_view_rounded),
           ),
           IconButton(
@@ -310,27 +346,38 @@ class _WritingScreenState extends State<WritingScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1120),
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Row(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: _family == null ? 24 : 8,
+                    ),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: _fittedPaper()),
-                        const SizedBox(width: 32),
-                        SizedBox(
-                          width: 320,
-                          child: SingleChildScrollView(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _letterSelector(),
-                                const SizedBox(height: 16),
-                                _instructions(),
-                                const SizedBox(height: 16),
-                                _referenceSwitch(),
-                                const SizedBox(height: 12),
-                                _footer(),
-                              ],
-                            ),
+                        _letterSelector(),
+                        const SizedBox(height: 12),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: _fittedPaper()),
+                              const SizedBox(width: 32),
+                              SizedBox(
+                                width: 320,
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _letterNavigation(),
+                                      const SizedBox(height: 16),
+                                      _referenceSwitch(),
+                                      const SizedBox(height: 12),
+                                      _footer(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -341,7 +388,7 @@ class _WritingScreenState extends State<WritingScreen> {
             }
             if (!largeText &&
                 viewport.maxWidth >= 360 &&
-                viewport.maxHeight >= 540) {
+                viewport.maxHeight >= (_family == null ? 540 : 635)) {
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 620),
@@ -351,9 +398,7 @@ class _WritingScreenState extends State<WritingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _letterSelector(),
-                        const SizedBox(height: 8),
-                        _instructions(compact: widget.onBack != null),
-                        const SizedBox(height: 8),
+                        _letterNavigation(compact: true),
                         Expanded(child: _fittedPaper()),
                         _referenceSwitch(),
                         _footer(),
@@ -382,8 +427,7 @@ class _WritingScreenState extends State<WritingScreen> {
                         const SizedBox(height: 16),
                       ],
                       _letterSelector(),
-                      const SizedBox(height: 18),
-                      _instructions(),
+                      _letterNavigation(),
                       const SizedBox(height: 12),
                       Center(
                         child: SizedBox.square(
@@ -405,54 +449,74 @@ class _WritingScreenState extends State<WritingScreen> {
     );
   }
 
-  Widget _letterSelector() => Row(
+  Widget _letterSelector() {
+    final family = _family;
+    final collection = _collection;
+    final scaler = MediaQuery.textScalerOf(context);
+    final forms = _LetterStrip(
+      key: ValueKey(collection.id),
+      letters: collection.letters,
+      selected: _selected,
+      tileWidth: math.max(64, scaler.scale(24) * 2.4 + 8),
+      label: _language.label(
+        'సాధన అక్షరాలు: ${collection.title}',
+        'Practice letters: ${collection.english}',
+      ),
+      onSelected: _selectLetter,
+    );
+    if (family == null) return forms;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _LetterStrip(
+          compact: true,
+          scrollKey: const ValueKey('writing-base-strip'),
+          letters: [for (final base in family.children) base.letters.first],
+          selected: _base,
+          tileWidth: math.max(52, scaler.scale(20) * 2.4 + 8),
+          label: _language.label(
+            'హల్లును ఎంచుకోండి: ${family.title}',
+            'Choose a consonant: ${family.english}',
+          ),
+          onSelected: _selectBase,
+        ),
+        Container(
+          key: const ValueKey('writing-base-divider'),
+          height: 1.5,
+          margin: const EdgeInsets.only(top: 2, bottom: 6),
+          decoration: BoxDecoration(
+            color: dark
+                ? Theme.of(context).colorScheme.outlineVariant
+                : const Color(0xFFD9CFE8),
+            borderRadius: BorderRadius.circular(1),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+            _language.label(collection.title, collection.english),
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
+        forms,
+      ],
+    );
+  }
+
+  Widget _letterNavigation({bool compact = false}) => Row(
     children: [
       IconButton(
         key: const ValueKey('writing-previous'),
         tooltip: _language.label('ముందు అక్షరం', 'Previous letter'),
-        onPressed: _selected > 0 ? () => _selectLetter(_selected - 1) : null,
+        onPressed: _hasPrevious ? _goPrevious : null,
         icon: const Icon(Icons.chevron_left_rounded),
       ),
-      const SizedBox(width: 4),
-      Expanded(
-        child: OutlinedButton(
-          key: const ValueKey('writing-choose-letter'),
-          onPressed: _pickLetter,
-          style: OutlinedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            foregroundColor: Theme.of(context).colorScheme.onSurface,
-            minimumSize: const Size(48, 64),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          child: Column(
-            children: [
-              Text(
-                '${_letter.text} · ${_letter.guide}',
-                style: const TextStyle(
-                  fontFamily: PremiumTeluguText.fontFamily,
-                  fontSize: 24,
-                  height: 1.4,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                _language.label('అక్షరాన్ని ఎంచుకోండి', 'Choose letter'),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(width: 4),
+      Expanded(child: _instructions(compact: compact)),
       IconButton(
         key: const ValueKey('writing-next'),
         tooltip: _language.label('తరువాతి అక్షరం', 'Next letter'),
-        onPressed: _selected < _collection!.letters.length - 1
-            ? () => _selectLetter(_selected + 1)
-            : null,
+        onPressed: _hasNext ? _goNext : null,
         icon: const Icon(Icons.chevron_right_rounded),
       ),
     ],
@@ -465,14 +529,14 @@ class _WritingScreenState extends State<WritingScreen> {
         Text(
           _language.label(
             _showReference
-                ? 'లేత అక్షరాన్ని వేలితో అనుసరించండి.'
+                ? 'అక్షరం మీద వేలితో రాయండి.'
                 : 'గుర్తు పెట్టుకుని రాయండి. సహాయం కోసం అక్షరాన్ని చూపండి.',
             compact
                 ? _showReference
-                      ? 'Follow the pale letter.'
+                      ? 'Trace the letter.'
                       : 'Write from memory.'
                 : _showReference
-                ? 'Follow the pale letter with your finger.'
+                ? 'Trace the letter with your finger.'
                 : 'Write from memory. Show the letter for help.',
           ),
           textAlign: TextAlign.center,
@@ -662,6 +726,211 @@ class _WritingScreenState extends State<WritingScreen> {
           child: selected
               ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
               : null,
+        ),
+      ),
+    );
+  }
+}
+
+class _LetterStrip extends StatefulWidget {
+  const _LetterStrip({
+    required this.letters,
+    required this.selected,
+    required this.tileWidth,
+    required this.label,
+    required this.onSelected,
+    this.scrollKey = const ValueKey('writing-letter-strip'),
+    this.compact = false,
+    super.key,
+  });
+
+  final List<WritingLetter> letters;
+  final int selected;
+  final double tileWidth;
+  final String label;
+  final ValueChanged<int> onSelected;
+  final Key scrollKey;
+  final bool compact;
+
+  @override
+  State<_LetterStrip> createState() => _LetterStripState();
+}
+
+class _LetterStripState extends State<_LetterStrip> {
+  static const _gap = 8.0;
+  static const _tileColors = [
+    (fill: Color(0xFFFFDDB7), outline: Color(0xFFAF673A)),
+    (fill: Color(0xFFE7D6FF), outline: Color(0xFF8961B1)),
+    (fill: Color(0xFFD2F0DB), outline: Color(0xFF4B805F)),
+    (fill: Color(0xFFFFE7A8), outline: Color(0xFF937023)),
+    (fill: Color(0xFFFFD5E1), outline: Color(0xFFA65474)),
+  ];
+  final _scroll = ScrollController(keepScrollOffset: false);
+
+  @override
+  void didUpdateWidget(_LetterStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected ||
+        oldWidget.tileWidth != widget.tileWidth) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _revealSelected(animate: true),
+      );
+    }
+  }
+
+  // Centre the chosen tile so the forms that come next stay in view.
+  void _revealSelected({bool animate = false}) {
+    if (!mounted || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final start = widget.selected * (widget.tileWidth + _gap);
+    final target =
+        (start + widget.tileWidth / 2 - position.viewportDimension / 2).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
+    if ((target - position.pixels).abs() < 0.5) return;
+    if (animate && !MediaQuery.disableAnimationsOf(context)) {
+      _scroll.animateTo(
+        target.toDouble(),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _scroll.jumpTo(target.toDouble());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: widget.label,
+      container: true,
+      explicitChildNodes: true,
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: (_) {
+          _revealSelected();
+          return false;
+        },
+        child: Scrollbar(
+          controller: _scroll,
+          thumbVisibility: true,
+          scrollbarOrientation: ScrollbarOrientation.bottom,
+          radius: const Radius.circular(4),
+          child: SingleChildScrollView(
+            key: widget.scrollKey,
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: _gap),
+            child: Row(
+              spacing: _gap,
+              children: [
+                for (final (index, letter) in widget.letters.indexed)
+                  _tile(context, index, letter),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, int index, WritingLetter letter) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final selected = index == widget.selected;
+    final palette = _tileColors[index % _tileColors.length];
+    final blue = dark ? AppColors.lightBlue : AppColors.deepBlue;
+    final background = selected
+        ? blue
+        : dark
+        ? Color.lerp(palette.fill, AppColors.darkBackground, 0.72)!
+        : palette.fill;
+    final lightTile = dark == selected;
+    final foreground = lightTile ? AppColors.navy : Colors.white;
+    final outline = selected
+        ? blue
+        : dark
+        ? Color.lerp(palette.fill, AppColors.darkBackground, 0.42)!
+        : palette.outline;
+    final glyph = Text(
+      letter.text,
+      maxLines: 1,
+      style: TextStyle(
+        fontFamily: PremiumTeluguText.fontFamily,
+        fontSize: widget.compact ? 20 : 24,
+        height: 1.4,
+        fontWeight: FontWeight.w700,
+        decoration: selected && widget.compact
+            ? TextDecoration.underline
+            : null,
+      ),
+    );
+    return SizedBox(
+      width: widget.tileWidth,
+      child: MergeSemantics(
+        key: ValueKey('writing-${widget.compact ? 'base-' : ''}${letter.id}'),
+        child: Semantics(
+          label: '${letter.text}, ${letter.guide}',
+          selected: selected,
+          inMutuallyExclusiveGroup: true,
+          child: OutlinedButton(
+            onPressed: () => widget.onSelected(index),
+            style:
+                OutlinedButton.styleFrom(
+                  minimumSize: Size(48, widget.compact ? 48 : 56),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  backgroundColor: background,
+                  foregroundColor: foreground,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ).copyWith(
+                  side: WidgetStateProperty.resolveWith((states) {
+                    final focused = states.contains(WidgetState.focused);
+                    return BorderSide(
+                      color: focused ? (selected ? foreground : blue) : outline,
+                      width: focused ? 2 : 1,
+                    );
+                  }),
+                ),
+            child: ExcludeSemantics(
+              child: widget.compact
+                  ? glyph
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        glyph,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (selected) ...[
+                              Icon(
+                                Icons.check_rounded,
+                                size: 12,
+                                color: foreground,
+                              ),
+                              const SizedBox(width: 3),
+                            ],
+                            Flexible(
+                              child: Text(
+                                letter.guide,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ),
         ),
       ),
     );

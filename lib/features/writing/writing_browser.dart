@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -17,17 +15,15 @@ class WritingBrowser extends StatefulWidget {
     required this.onLanguageChanged,
     this.onBack,
     this.initialCollection,
-    this.selectedId,
     this.active = true,
     super.key,
   });
 
-  final void Function(WritingCollection collection, int index) onSelected;
+  final ValueChanged<WritingCollection> onSelected;
   final WritingLanguage language;
   final ValueChanged<WritingLanguage> onLanguageChanged;
   final VoidCallback? onBack;
   final WritingCollection? initialCollection;
-  final String? selectedId;
   final bool active;
 
   @override
@@ -52,9 +48,16 @@ class _WritingBrowserState extends State<WritingBrowser> {
     setState(update);
   }
 
-  void _open(WritingCollection collection) => _navigate(() {
-    _path.add(collection);
-  });
+  void _open(WritingCollection collection) {
+    final guninthaluFamily =
+        collection.group == WritingLetterGroup.guninthalu &&
+        collection.children.firstOrNull?.letters.isNotEmpty == true;
+    if (collection.letters.isNotEmpty || guninthaluFamily) {
+      widget.onSelected(collection);
+    } else {
+      _navigate(() => _path.add(collection));
+    }
+  }
 
   void _back() {
     if (_path.isEmpty) {
@@ -75,9 +78,6 @@ class _WritingBrowserState extends State<WritingBrowser> {
     final current = _current;
     final language = widget.language;
     final collections = current?.children ?? writingCollections;
-    final letters = current?.letters ?? const <WritingLetter>[];
-    final compactLetters = letters.length > 8 && !largeText;
-    final letterSize = compactLetters ? 32.0 : 36.0;
     final title = current?.title ?? 'అక్షరాల రాత';
     final english = current?.english ?? 'Practice writing';
     final instruction = current == null
@@ -85,21 +85,11 @@ class _WritingBrowserState extends State<WritingBrowser> {
             'మొదలుపెట్టడానికి ఒక వర్గాన్ని ఎంచుకోండి.',
             'Choose a category to start.',
           )
-        : letters.isNotEmpty
-        ? language.label(
-            'రాయడానికి ఒక అక్షరాన్ని ఎంచుకోండి.',
-            'Choose a letter to practise.',
-          )
         : current.group == WritingLetterGroup.guninthalu
-        ? _path.length == 1
-              ? language.label(
-                  'ఒక హల్లుల వర్గాన్ని ఎంచుకోండి.',
-                  'Choose a consonant group.',
-                )
-              : language.label(
-                  'గుణింతాలు రాయడానికి ఒక హల్లును ఎంచుకోండి.',
-                  'Choose a consonant for its vowel forms.',
-                )
+        ? language.label(
+            'ఒక హల్లుల వర్గాన్ని ఎంచుకోండి.',
+            'Choose a consonant group.',
+          )
         : language.label(
             'ఒక అక్షరాల సమూహాన్ని ఎంచుకోండి.',
             'Choose a small set of letters.',
@@ -153,120 +143,74 @@ class _WritingBrowserState extends State<WritingBrowser> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 960),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns =
-                        ((constraints.maxWidth - 12) /
-                                (math.max(
-                                      compactLetters ? 72 : 108,
-                                      scaler.scale(letterSize) *
-                                          (compactLetters ? 2.1 : 2.8),
-                                    ) +
-                                    12))
-                            .floor()
-                            .clamp(1, 6);
-                    return CustomScrollView(
-                      key: const ValueKey('writing-letter-picker'),
-                      controller: _scroll,
-                      slivers: [
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                          sliver: SliverToBoxAdapter(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: CustomScrollView(
+                  key: const ValueKey('writing-letter-picker'),
+                  controller: _scroll,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (largeText) ...[
+                              Text(
+                                language.label(title, english),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            _BrowserHeading(
+                              instruction: instruction,
+                              current: current,
+                              largeText: largeText,
+                              language: language,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+                      sliver: SliverToBoxAdapter(
+                        child: LayoutBuilder(
+                          builder: (context, available) {
+                            final count = largeText
+                                ? 1
+                                : current != null && available.maxWidth >= 720
+                                ? 3
+                                : available.maxWidth >= 320
+                                ? 2
+                                : 1;
+                            final width =
+                                (available.maxWidth - 12 * (count - 1)) / count;
+                            return Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
                               children: [
-                                if (largeText) ...[
-                                  Text(
-                                    language.label(title, english),
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: theme.colorScheme.onSurface,
+                                for (final (index, collection)
+                                    in collections.indexed)
+                                  SizedBox(
+                                    width: width,
+                                    child: _CollectionTile(
+                                      collection: collection,
+                                      primary: current == null,
+                                      largeText: largeText,
+                                      index: index,
+                                      language: language,
+                                      onTap: () => _open(collection),
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
-                                ],
-                                _BrowserHeading(
-                                  instruction: instruction,
-                                  current: current,
-                                  largeText: largeText,
-                                  language: language,
-                                ),
                               ],
-                            ),
-                          ),
+                            );
+                          },
                         ),
-                        if (letters.isEmpty)
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-                            sliver: SliverToBoxAdapter(
-                              child: LayoutBuilder(
-                                builder: (context, available) {
-                                  final count = largeText
-                                      ? 1
-                                      : current != null &&
-                                            available.maxWidth >= 720
-                                      ? 3
-                                      : available.maxWidth >= 320
-                                      ? 2
-                                      : 1;
-                                  final width =
-                                      (available.maxWidth - 12 * (count - 1)) /
-                                      count;
-                                  return Wrap(
-                                    spacing: 12,
-                                    runSpacing: 12,
-                                    children: [
-                                      for (final (index, collection)
-                                          in collections.indexed)
-                                        SizedBox(
-                                          width: width,
-                                          child: _CollectionTile(
-                                            collection: collection,
-                                            primary: current == null,
-                                            largeText: largeText,
-                                            index: index,
-                                            language: language,
-                                            onTap: () => _open(collection),
-                                          ),
-                                        ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                          )
-                        else
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                            sliver: SliverGrid(
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: columns,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    mainAxisExtent:
-                                        scaler.scale(letterSize) * 1.4 +
-                                        scaler.scale(14) * 1.4 +
-                                        24,
-                                  ),
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                final letter = letters[index];
-                                return _LetterTile(
-                                  letter: letter,
-                                  selected: letter.id == widget.selectedId,
-                                  fontSize: letterSize,
-                                  onTap: () =>
-                                      widget.onSelected(current!, index),
-                                );
-                              }, childCount: letters.length),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -369,14 +313,11 @@ class _CollectionTile extends StatelessWidget {
     final foreground = theme.brightness == Brightness.dark
         ? Colors.white
         : AppColors.ink;
-    final consonantChoice =
-        collection.group == WritingLetterGroup.guninthalu &&
-        collection.letters.isNotEmpty;
     final title = Text(
-      consonantChoice ? collection.letters.first.text : collection.title,
+      collection.title,
       style: TextStyle(
         fontFamily: PremiumTeluguText.fontFamily,
-        fontSize: consonantChoice ? 30 : 20,
+        fontSize: 20,
         height: 1.5,
         fontWeight: FontWeight.w700,
         color: foreground,
@@ -442,114 +383,33 @@ class _CollectionTile extends StatelessWidget {
                       fontSize: 12,
                     ),
                   ),
-                  if (!consonantChoice) ...[
-                    const SizedBox(height: 2),
-                    SizedBox(
-                      height: MediaQuery.textScalerOf(context).scale(18) * 1.4,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            preview
-                                .take(6)
-                                .map((letter) => letter.text)
-                                .join('  '),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontFamily: PremiumTeluguText.fontFamily,
-                              fontSize: 18,
-                              height: 1.4,
-                              color: foreground,
-                              fontWeight: FontWeight.w700,
-                            ),
+                  const SizedBox(height: 2),
+                  SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(18) * 1.4,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          preview
+                              .take(6)
+                              .map((letter) => letter.text)
+                              .join('  '),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontFamily: PremiumTeluguText.fontFamily,
+                            fontSize: 18,
+                            height: 1.4,
+                            color: foreground,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LetterTile extends StatelessWidget {
-  const _LetterTile({
-    required this.letter,
-    required this.selected,
-    required this.fontSize,
-    required this.onTap,
-  });
-
-  final WritingLetter letter;
-  final bool selected;
-  final double fontSize;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = selected
-        ? Colors.white
-        : Theme.of(context).brightness == Brightness.dark
-        ? Colors.white
-        : AppColors.ink;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${letter.text}, ${letter.guide}',
-      onTap: onTap,
-      child: ExcludeSemantics(
-        child: ActivitySelectionCard(
-          key: ValueKey('writing-${letter.id}'),
-          top: selected ? AppColors.purple : const Color(0xFFFFF7E9),
-          bottom: selected ? AppColors.purple : const Color(0xFFFFE2BC),
-          selected: selected,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  height:
-                      MediaQuery.textScalerOf(context).scale(fontSize) * 1.4,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      letter.text,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        fontFamily: PremiumTeluguText.fontFamily,
-                        fontSize: fontSize,
-                        height: 1.4,
-                        fontWeight: FontWeight.w700,
-                        color: foreground,
-                      ),
-                    ),
-                  ),
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    letter.guide,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.4,
-                      color: foreground,
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ),

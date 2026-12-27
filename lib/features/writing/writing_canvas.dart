@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -96,15 +97,14 @@ class _WritingCanvasState extends State<WritingCanvas> {
                   },
                   child: RepaintBoundary(
                     child: CustomPaint(
-                      painter: _PaperPainter(
-                        letter: widget.letter,
-                        showReference: widget.showReference,
-                      ),
+                      painter: const _PaperPainter(),
                       foregroundPainter: WritingInkPainter(
                         widget.session,
                         inputEnabled: widget.enabled,
                       ),
-                      child: const SizedBox.expand(),
+                      child: widget.showReference
+                          ? WritingReference(letter: widget.letter)
+                          : const SizedBox.expand(),
                     ),
                   ),
                 ),
@@ -170,10 +170,7 @@ class WritingInkPainter extends CustomPainter {
 }
 
 class _PaperPainter extends CustomPainter {
-  const _PaperPainter({required this.letter, required this.showReference});
-
-  final String letter;
-  final bool showReference;
+  const _PaperPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -200,38 +197,122 @@ class _PaperPainter extends CustomPainter {
           );
       }
     }
-    if (showReference) {
-      // A printed reference only, never a handwriting centreline or stroke order.
-      final text = TextPainter(
-        text: TextSpan(
-          text: letter,
-          style: const TextStyle(
-            fontFamily: PremiumTeluguText.fontFamily,
-            fontSize: 720,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF7890B2),
-            height: 1.2,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final fit = math.min(1.0, math.min(840 / text.width, 860 / text.height));
-      canvas
-        ..save()
-        ..translate(
-          (1000 - text.width * fit) / 2,
-          (1000 - text.height * fit) / 2,
-        )
-        ..scale(fit);
-      text.paint(canvas, Offset.zero);
-      canvas.restore();
-      text.dispose();
-    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_PaperPainter oldDelegate) =>
+  bool shouldRepaint(_PaperPainter oldDelegate) => false;
+}
+
+class WritingReference extends StatelessWidget {
+  const WritingReference({
+    required this.letter,
+    this.color = const Color(0xFF7890B2),
+    super.key,
+  });
+
+  final String letter;
+  final Color color;
+  static final _boundsByLetter = <String, Future<Rect>>{};
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Rect>(
+    key: ValueKey(letter),
+    future: _boundsByLetter.putIfAbsent(letter, () => _measure(letter)),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return ErrorWidget(snapshot.error!);
+      final bounds = snapshot.data;
+      return CustomPaint(
+        painter: bounds == null
+            ? null
+            : _ReferencePainter(letter, color, bounds),
+        child: const SizedBox.expand(),
+      );
+    },
+  );
+
+  static TextPainter _text(String letter, Color color) => TextPainter(
+    text: TextSpan(
+      text: letter,
+      style: TextStyle(
+        fontFamily: PremiumTeluguText.fontFamily,
+        fontSize: 128,
+        fontWeight: FontWeight.w500,
+        color: color,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  static Future<Rect> _measure(String letter) async {
+    // Paragraph metrics include whitespace; measure the shaped glyph's actual ink.
+    const inset = 64;
+    final text = _text(letter, Colors.black);
+    final width = text.width.ceil() + 2 * inset;
+    final height = text.height.ceil() + 2 * inset;
+    final recorder = ui.PictureRecorder();
+    text.paint(Canvas(recorder), Offset(inset.toDouble(), inset.toDouble()));
+    text.dispose();
+    final picture = recorder.endRecording();
+    try {
+      final image = await picture.toImage(width, height);
+      try {
+        final pixels = await image.toByteData();
+        if (pixels == null) {
+          throw StateError('Could not read writing reference pixels: $letter');
+        }
+        var left = width, top = height, right = 0, bottom = 0;
+        for (var y = 0; y < height; y++) {
+          for (var x = 0; x < width; x++) {
+            if (pixels.getUint8(4 * (y * width + x) + 3) < 32) continue;
+            left = math.min(left, x);
+            top = math.min(top, y);
+            right = math.max(right, x + 1);
+            bottom = math.max(bottom, y + 1);
+          }
+        }
+        if (right <= left || bottom <= top) {
+          throw StateError('No visible ink for writing reference: $letter');
+        }
+        return Rect.fromLTRB(
+          (left - inset).toDouble(),
+          (top - inset).toDouble(),
+          (right - inset).toDouble(),
+          (bottom - inset).toDouble(),
+        );
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      picture.dispose();
+    }
+  }
+}
+
+class _ReferencePainter extends CustomPainter {
+  const _ReferencePainter(this.letter, this.color, this.ink);
+
+  final String letter;
+  final Color color;
+  final Rect ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final text = WritingReference._text(letter, color);
+    final scale = size.shortestSide * 0.75 / ink.size.longestSide;
+    final center = size.center(Offset.zero) - ink.center * scale;
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..scale(scale);
+    text.paint(canvas, Offset.zero);
+    canvas.restore();
+    text.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_ReferencePainter oldDelegate) =>
       letter != oldDelegate.letter ||
-      showReference != oldDelegate.showReference;
+      color != oldDelegate.color ||
+      ink != oldDelegate.ink;
 }
