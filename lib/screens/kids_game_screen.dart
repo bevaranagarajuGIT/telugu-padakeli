@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../services/diagnostics.dart';
 
 import '../app/theme/app_colors.dart';
+import '../core/app_settings_controller.dart';
 import '../core/learning_progress.dart';
 import '../data/content_wording_revisions.dart';
 import '../models/kids_question.dart';
@@ -77,11 +78,6 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      for (final artwork in AnswerCharacterCelebration.artworks) {
-        unawaited(precacheImage(artwork, context));
-      }
-    }
     _audio = context.read<EngagementAudioManager?>();
     _storage = context.read<LearningProgress?>();
     if (!_restored) {
@@ -376,6 +372,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
                 icon: const Icon(Icons.arrow_forward_rounded),
                 iconAlignment: IconAlignment.end,
                 label: const KidsLearningText.control(
+                  followsHelper: true,
                   'తరువాతి స్థాయి',
                   english: 'Next level',
                   center: true,
@@ -391,7 +388,11 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
         leading: widget.onBack == null
             ? null
             : IconButton(
-                tooltip: 'ఆటలకు వెళ్లు / Return to activities',
+                tooltip: KidsLearningText.label(
+                  context,
+                  'ఆటలకు వెళ్లు',
+                  'Return to activities',
+                ),
                 onPressed: widget.onBack,
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
@@ -436,12 +437,14 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
                               'practice-level-complete-$_levelIndex',
                             ),
                             animate: _freshCompletion,
+                            englishFollowsHelper: true,
                             child: _levelCompletion(),
                           )
                         : _isComplete
                         ? AnswerCharacterCelebration(
                             key: const ValueKey('practice-complete'),
                             animate: _freshCompletion,
+                            englishFollowsHelper: true,
                             child: Focus(
                               focusNode: _headingFocus,
                               includeSemantics: false,
@@ -614,34 +617,41 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Semantics(
-            label: 'ప్రశ్న పురోగతి',
-            value: '${_index + 1} of ${_currentLevel.questions.length}',
-            child: Row(
-              children: [
-                for (
-                  var index = 0;
-                  index < _currentLevel.questions.length;
-                  index++
-                )
-                  Expanded(
-                    child: Container(
-                      key: ValueKey('kids-question-progress-$index'),
-                      height: 8,
-                      margin: EdgeInsets.only(
-                        right: index == _currentLevel.questions.length - 1
-                            ? 0
-                            : 6,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        color: index <= _index
-                            ? _levelColor
-                            : scheme.surfaceContainerHighest,
+          Builder(
+            builder: (context) => Semantics(
+              label: 'ప్రశ్న పురోగతి',
+              value:
+                  context.select<AppSettingsController, bool>(
+                    (settings) => settings.englishHelper,
+                  )
+                  ? '${_index + 1} of ${_currentLevel.questions.length}'
+                  : '${_index + 1} / ${_currentLevel.questions.length}',
+              child: Row(
+                children: [
+                  for (
+                    var index = 0;
+                    index < _currentLevel.questions.length;
+                    index++
+                  )
+                    Expanded(
+                      child: Container(
+                        key: ValueKey('kids-question-progress-$index'),
+                        height: 8,
+                        margin: EdgeInsets.only(
+                          right: index == _currentLevel.questions.length - 1
+                              ? 0
+                              : 6,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(3),
+                          color: index <= _index
+                              ? _levelColor
+                              : scheme.surfaceContainerHighest,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -835,6 +845,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
             ),
             icon: const Icon(Icons.check_rounded),
             label: const KidsLearningText.control(
+              followsHelper: true,
               'సరిచూడు',
               english: 'Check answer',
               center: true,
@@ -849,6 +860,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
               key: ValueKey('practice-celebration-$_feedbackRevision'),
               answerIndex: _questionIndex,
               animate: _wasCorrect == true,
+              englishFollowsHelper: true,
               child: _feedback(),
             ),
           ),
@@ -978,14 +990,20 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
                 ),
                 if (!enlarged) ...[
                   const SizedBox(width: 8),
-                  Image.asset(
-                    _wasCorrect == true
-                        ? HomeArtwork.celebration
-                        : HomeArtwork.welcome,
-                    width: relaxed ? 56 : 48,
-                    height: relaxed ? 64 : 56,
-                    excludeFromSemantics: true,
-                    cacheWidth: 240,
+                  AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    child: Image.asset(
+                      _wasCorrect == true
+                          ? HomeArtwork.celebration
+                          : HomeArtwork.practiceIdle,
+                      key: ValueKey('practice-parrot-${_wasCorrect == true}'),
+                      width: relaxed ? 56 : 48,
+                      height: relaxed ? 64 : 56,
+                      excludeFromSemantics: true,
+                      cacheWidth: 240,
+                    ),
                   ),
                 ],
               ],
@@ -1040,6 +1058,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
               icon: const Icon(Icons.arrow_forward_rounded),
               iconAlignment: IconAlignment.end,
               label: const KidsLearningText.control(
+                followsHelper: true,
                 'ఆటలకు వెళ్లు',
                 english: 'Return to activities',
                 center: true,
@@ -1058,6 +1077,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
             ),
             icon: const Icon(Icons.replay_rounded),
             label: const KidsLearningText.control(
+              followsHelper: true,
               'మళ్లీ ఆడండి',
               english: 'Play again',
               center: true,

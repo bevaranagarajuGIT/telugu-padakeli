@@ -13,6 +13,7 @@ import 'package:telugu_padakeli/screens/kids_activity_screen.dart';
 import 'package:telugu_padakeli/screens/kids_learning_screen.dart';
 import 'package:telugu_padakeli/screens/settings_screen.dart';
 import 'package:telugu_padakeli/services/kids_learning_service.dart';
+import 'package:telugu_padakeli/widgets/bal_hanuman_character.dart';
 import 'package:telugu_padakeli/widgets/engagement_motion.dart';
 import 'package:telugu_padakeli/widgets/premium_telugu_text.dart';
 import 'helpers/returning_user_app.dart';
@@ -517,11 +518,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       expect(
         tester
-            .widget<Image>(find.byKey(const ValueKey('answer-hanuman-artwork')))
-            .image,
-        AssetImage(
-          'assets/artwork/kids/hanuman-answer-${index.isEven ? 'wave' : 'clap'}.png',
-        ),
+            .widget<BalHanumanArtwork>(
+              find.byKey(const ValueKey('answer-hanuman-artwork')),
+            )
+            .gesture,
+        index.isEven ? BalHanumanGesture.wave : BalHanumanGesture.clap,
       );
       expect(session.score, index + 1);
       final next = find.byKey(const ValueKey('learning-next'));
@@ -642,8 +643,11 @@ void main() {
       for (final category in LearningCategory.values) {
         final target = badge(category);
         final data = tester.getSemantics(target).getSemanticsData();
-        expect(data.label, contains('${category.english},'));
-        expect(data.label, contains('ages ${category.ages}'));
+        // English Helper is off by default: the badge is announced in Telugu.
+        expect(data.label, contains('${category.title},'));
+        expect(data.label, contains('వయస్సు ${category.ages}'));
+        expect(data.label, isNot(contains(category.english)));
+        expect(data.label, isNot(contains('ages ')));
         expect(data.flagsCollection.isButton, isTrue);
         expect(data.hasAction(SemanticsAction.tap), isTrue);
         expect(
@@ -651,16 +655,28 @@ void main() {
           findsOneWidget,
         );
       }
+      settings.setEnglishHelper(true);
+      await tester.pumpAndSettle();
+      for (final category in LearningCategory.values) {
+        final data = tester.getSemantics(badge(category)).getSemanticsData();
+        expect(data.label, contains('${category.english},'));
+        expect(data.label, contains('ages ${category.ages}'));
+      }
+      final featuredEnglish = find.descendant(
+        of: find.byKey(const ValueKey('kids-trail-featured')),
+        matching: find.text('Picture matching'),
+      );
+      expect(featuredEnglish, findsOneWidget);
+      settings.setEnglishHelper(false);
+      await tester.pumpAndSettle();
+      expect(featuredEnglish, findsNothing);
       semantics.dispose();
       expect(
         find.byKey(const ValueKey('kids-activity-meanings')),
         findsNothing,
       );
       expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('kids-trail-featured')),
-          matching: find.text('Picture matching'),
-        ),
+        find.byKey(const ValueKey('kids-activity-pictures')),
         findsOneWidget,
       );
       await _tap(tester, find.byKey(const ValueKey('kids-category-explorers')));
@@ -717,7 +733,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Tooltip>(meanings).message,
-        contains('Meaning match'),
+        isNot(contains('Meaning match')),
+      );
+      expect(
+        tester.widget<Tooltip>(meanings).message,
+        contains('అర్థాన్ని గుర్తించు'),
       );
       expect(tester.takeException(), isNull);
     },
@@ -919,7 +939,7 @@ void main() {
       await tester.pumpWidget(
         _host(KidsLearningScreen(onBack: () {}), settings),
       );
-      await _tap(tester, find.byTooltip('సెట్టింగ్స్ / Settings'));
+      await _tap(tester, find.byTooltip('సెట్టింగ్స్'));
       expect(find.byType(SettingsScreen), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('english-helper-setting')));
       expect(settings.englishHelper, isTrue);
@@ -1012,7 +1032,7 @@ void main() {
       );
       await _tap(tester, find.byKey(const ValueKey('learning-restart')));
       expect(find.text('ప్రశ్న 1 / 5'), findsOneWidget);
-      await _tap(tester, find.byTooltip('ఆటలకు వెళ్లు / Return to activities'));
+      await _tap(tester, find.byTooltip('ఆటలకు వెళ్లు'));
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('kids-stars'))).data,
         '1',
@@ -1278,8 +1298,8 @@ void main() {
       );
       await _tap(tester, find.byKey(const ValueKey('learning-choice-లం')));
       await _tap(tester, find.byKey(const ValueKey('learning-check')));
-      await _tap(tester, find.byTooltip('ఆటలకు వెళ్లు / Return to activities'));
-      await _tap(tester, find.byTooltip('హోమ్‌కు వెళ్లు / Back to Home'));
+      await _tap(tester, find.byTooltip('ఆటలకు వెళ్లు'));
+      await _tap(tester, find.byTooltip('హోమ్‌కు వెళ్లు'));
       expect(find.text('Classic Padakeli'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('nav-learn')));
       final badge = tester.widget<Semantics>(
@@ -1297,11 +1317,66 @@ void main() {
     },
   );
 
-  testWidgets(
-    'all activity controls remain bilingual with English Helper off',
-    (tester) async {
-      final settings = AppSettingsController();
+  for (final helper in [false, true]) {
+    testWidgets('Kids answer popup follows English Helper=$helper', (
+      tester,
+    ) async {
+      final settings = AppSettingsController()..setEnglishHelper(helper);
+      final session = KidsActivitySession(
+        activities.firstWhere((activity) => activity.id == 'letters-4'),
+        () {},
+      );
       addTearDown(settings.dispose);
+      addTearDown(session.dispose);
+      await tester.pumpWidget(
+        _host(
+          KidsActivityScreen(session: session),
+          settings,
+          reducedMotion: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final choice = find.byKey(
+        ValueKey('learning-choice-${session.question.answer}'),
+      );
+      await Scrollable.ensureVisible(tester.element(choice), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(choice);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        find.byKey(const ValueKey('answer-celebration-popup')),
+        findsOneWidget,
+      );
+      expect(find.text('శభాష్!'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('answer-celebration-english')),
+        helper ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Well done!'), helper ? findsWidgets : findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.text('Well done!'), helper ? findsOneWidget : findsNothing);
+      expect(find.text('శభాష్! చాలా బాగా చేశావు!'), findsOneWidget);
+      expect(find.text('తరువాతి ప్రశ్న'), findsOneWidget);
+      expect(
+        find.text('Next question'),
+        helper ? findsOneWidget : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  // Owner decision (Phase 4D): Kids/Practice controls are Telugu-only while
+  // English Helper is off and bilingual while it is on. The helper switch
+  // itself stays bilingual so English can always be turned back on.
+  for (final helper in [false, true]) {
+    testWidgets('activity controls follow English Helper=$helper', (
+      tester,
+    ) async {
+      final settings = AppSettingsController()..setEnglishHelper(helper);
+      addTearDown(settings.dispose);
+      final english = helper ? findsOneWidget : findsNothing;
+      String tip(String telugu, String en) => helper ? '$telugu / $en' : telugu;
       var nextActions = 0;
       for (final type in KidsActivityType.values) {
         final session = KidsActivitySession(
@@ -1315,32 +1390,89 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(settings.englishHelper, isFalse);
-        expect(find.text('Return to activities'), findsOneWidget);
+        expect(settings.englishHelper, helper);
         expect(find.text('ఆటలకు వెళ్లు'), findsOneWidget);
+        expect(find.text('Return to activities'), english);
+        expect(
+          find.byTooltip(tip('ఆటలకు వెళ్లు', 'Return to activities')),
+          findsOneWidget,
+        );
+        expect(
+          find.byTooltip(tip('మళ్లీ మొదలుపెట్టు', 'Restart activity')),
+          findsOneWidget,
+        );
+        expect(
+          find.byTooltip(
+            helper
+                ? 'ఇంగ్లీష్ సహాయం దాచు / Hide English help'
+                : 'ఇంగ్లీష్ సహాయం చూపు / Show English help',
+          ),
+          findsOneWidget,
+        );
         if (type != KidsActivityType.picture &&
             type != KidsActivityType.letter) {
-          expect(find.text('Check answer'), findsOneWidget);
+          expect(find.text('సరిచూడు'), findsOneWidget);
+          expect(find.text('Check answer'), english);
         }
         if (type == KidsActivityType.builder) {
-          expect(find.text('Undo last tile'), findsOneWidget);
-          expect(find.text('Reset attempt'), findsOneWidget);
+          expect(find.text('చివరిది తీసేయి'), findsOneWidget);
+          expect(find.text('Undo last tile'), english);
+          expect(find.text('మళ్లీ అమర్చు'), findsOneWidget);
+          expect(find.text('Reset attempt'), english);
         }
         if (type == KidsActivityType.picture) {
-          expect(find.text('What is this?'), findsNothing);
-          expect(find.text('Mango'), findsNothing);
+          expect(find.text('What is this?'), english);
+          expect(find.text('Mango'), english);
         }
         _completeSession(session);
         await tester.pumpAndSettle();
-        expect(find.text('Next activity'), findsOneWidget);
-        expect(find.text('Play again'), findsOneWidget);
-        expect(find.text('Back to trail'), findsOneWidget);
-        await _tap(tester, find.text('Next activity'));
+        final semantics = tester.ensureSemantics();
+        final heading = tester
+            .getSemantics(
+              find.byKey(const ValueKey('learning-completion-heading')),
+            )
+            .getSemanticsData()
+            .label;
+        expect(heading, contains('శభాష్! ఆట పూర్తయింది.'));
+        expect(heading.contains('Activity completed'), helper);
+        semantics.dispose();
+        for (final (telugu, en) in [
+          ('తరువాతి ఆట', 'Next activity'),
+          ('మళ్లీ', 'Play again'),
+          ('దారి', 'Back to trail'),
+        ]) {
+          expect(find.text(telugu), findsOneWidget);
+          expect(find.text(en), english);
+        }
+        await _tap(tester, find.text('తరువాతి ఆట'));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         session.dispose();
       }
       expect(nextActions, KidsActivityType.values.length);
+    });
+  }
+
+  testWidgets(
+    'Kids dashboard tooltips and trail labels follow English Helper',
+    (tester) async {
+      final settings = AppSettingsController();
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        _host(KidsLearningScreen(onBack: () {}), settings),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('హోమ్‌కు వెళ్లు'), findsOneWidget);
+      expect(find.byTooltip('సెట్టింగ్స్'), findsOneWidget);
+      expect(find.text('Adventure trail'), findsNothing);
+      expect(find.text('ఆటల దారి'), findsOneWidget);
+      settings.setEnglishHelper(true);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('హోమ్‌కు వెళ్లు / Back to Home'), findsOneWidget);
+      expect(find.byTooltip('సెట్టింగ్స్ / Settings'), findsOneWidget);
+      expect(find.text('Adventure trail'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 

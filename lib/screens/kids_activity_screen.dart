@@ -70,11 +70,6 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      for (final artwork in AnswerCharacterCelebration.artworks) {
-        unawaited(precacheImage(artwork, context));
-      }
-    }
     _audio = context.read<EngagementAudioManager?>();
     _pronunciation = context.read<PronunciationAudioManager?>();
   }
@@ -214,13 +209,19 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
             overflow: TextOverflow.ellipsis,
           ),
           leading: IconButton(
-            tooltip: 'ఆటలకు వెళ్లు / Return to activities',
+            tooltip: KidsLearningText.label(
+              context,
+              'ఆటలకు వెళ్లు',
+              'Return to activities',
+            ),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.arrow_back_rounded),
           ),
           actions: [
             IconButton(
               key: const ValueKey('learning-english-helper'),
+              // Kept bilingual in both states so a non-Telugu reader can
+              // always find the switch that turns English back on.
               tooltip: englishHelper
                   ? 'ఇంగ్లీష్ సహాయం దాచు / Hide English help'
                   : 'ఇంగ్లీష్ సహాయం చూపు / Show English help',
@@ -237,7 +238,11 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
             ),
             if (!session.complete)
               IconButton(
-                tooltip: 'మళ్లీ మొదలుపెట్టు / Restart activity',
+                tooltip: KidsLearningText.label(
+                  context,
+                  'మళ్లీ మొదలుపెట్టు',
+                  'Restart activity',
+                ),
                 onPressed: session.restart,
                 icon: const Icon(Icons.refresh_rounded),
               ),
@@ -262,6 +267,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                     ? AnswerCharacterCelebration(
                         key: const ValueKey('learning-completion-celebration'),
                         animate: _freshCompletion,
+                        englishFollowsHelper: true,
                         child: _completion(context),
                       )
                     : Column(
@@ -319,6 +325,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                                 'learning-celebration-$_feedbackRevision',
                               ),
                               answerIndex: session.index,
+                              englishFollowsHelper: true,
                               animate:
                                   _freshFeedback &&
                                   session.answerState ==
@@ -331,6 +338,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                           TextButton(
                             onPressed: () => Navigator.of(context).pop(),
                             child: const KidsLearningText.control(
+                              followsHelper: true,
                               'ఆటలకు వెళ్లు',
                               english: 'Return to activities',
                               center: true,
@@ -381,6 +389,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
             ),
           ),
           label: KidsLearningText.control(
+            followsHelper: true,
             correct
                 ? (finalQuestion ? 'ఆట ముగించు' : 'తరువాతి ప్రశ్న')
                 : 'సరిచూడు',
@@ -443,6 +452,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
             children: [
               Flexible(
                 child: KidsLearningText.control(
+                  followsHelper: true,
                   advance ? 'తరువాతి ఆట' : 'ఆటల దారికి వెళ్లు',
                   english: advance ? 'Next activity' : 'Back to trail',
                   center: true,
@@ -703,8 +713,11 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
                     InputChip(
                       key: ValueKey('learning-selected-$i'),
                       label: Text(session.question.tiles[i]),
-                      deleteButtonTooltipMessage:
-                          'ఈ అక్షరం తీసేయి / Remove this letter',
+                      deleteButtonTooltipMessage: KidsLearningText.label(
+                        context,
+                        'ఈ అక్షరం తీసేయి',
+                        'Remove this letter',
+                      ),
                       onDeleted: session.locked
                           ? null
                           : () => session.removeTile(i),
@@ -833,6 +846,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: KidsLearningText.control(
+                followsHelper: true,
                 undo ? 'చివరిది తీసేయి' : 'మళ్లీ అమర్చు',
                 english: undo ? 'Undo last tile' : 'Reset attempt',
                 center: true,
@@ -961,7 +975,7 @@ class _KidsActivityScreenState extends State<KidsActivityScreen> {
           child: Semantics(
             header: true,
             liveRegion: true,
-            label: '$telugu / $english',
+            label: KidsLearningText.label(context, telugu, english),
             excludeSemantics: true,
             child: KidsLearningText(
               'శభాష్!',
@@ -1325,6 +1339,7 @@ class _RoundAction extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   KidsLearningText.control(
+                    followsHelper: true,
                     label,
                     english: english,
                     center: true,

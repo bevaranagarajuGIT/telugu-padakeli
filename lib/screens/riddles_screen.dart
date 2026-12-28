@@ -59,16 +59,6 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   bool _unlocked(RiddleLevel level) => _progress.isUnlocked(level);
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      unawaited(
-        precacheImage(AnswerCharacterCelebration.artworks.first, context),
-      );
-    }
-  }
-
-  @override
   void initState() {
     super.initState();
     _showJourney = !widget.resume;

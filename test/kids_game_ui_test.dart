@@ -12,6 +12,7 @@ import 'package:telugu_padakeli/services/kids_question_service.dart';
 import 'package:telugu_padakeli/services/learning_store.dart';
 import 'package:telugu_padakeli/shared/widgets/home_artwork.dart';
 import 'package:telugu_padakeli/widgets/premium_telugu_text.dart';
+import 'package:telugu_padakeli/widgets/bal_hanuman_character.dart';
 import 'package:telugu_padakeli/widgets/engagement_motion.dart';
 
 void expectFeedbackVisible(WidgetTester tester, String key) {
@@ -173,6 +174,54 @@ void main() {
     );
   }
 
+  for (final helper in [false, true]) {
+    testWidgets('Practice answer popup follows English Helper=$helper', (
+      tester,
+    ) async {
+      final settings = AppSettingsController()..setEnglishHelper(helper);
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: settings,
+          child: MaterialApp(
+            theme: AppTheme.light(1),
+            home: const KidsGameScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final question = const KidsQuestionService()
+          .getLevels()
+          .first
+          .questions
+          .first;
+      final answer = find.byKey(ValueKey('kids-answer-${question.answer}'));
+      await tester.ensureVisible(answer);
+      await tester.pumpAndSettle();
+      await tester.tap(answer);
+      await tester.pump();
+      final check = find.byKey(const ValueKey('kids-check-answer'));
+      await tester.ensureVisible(check);
+      await tester.pumpAndSettle();
+      await tester.tap(check);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        find.byKey(const ValueKey('answer-celebration-popup')),
+        findsOneWidget,
+      );
+      expect(find.text('శభాష్!'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('answer-celebration-english')),
+        helper ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('శభాష్! సరైన సమాధానం.'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Well done!'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('Practice alternates wave and clap across the level boundary', (
     tester,
   ) async {
@@ -212,13 +261,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
         expect(
           tester
-              .widget<Image>(
+              .widget<BalHanumanArtwork>(
                 find.byKey(const ValueKey('answer-hanuman-artwork')),
               )
-              .image,
-          AssetImage(
-            'assets/artwork/kids/hanuman-answer-${answerIndex.isEven ? 'wave' : 'clap'}.png',
-          ),
+              .gesture,
+          answerIndex.isEven ? BalHanumanGesture.wave : BalHanumanGesture.clap,
         );
         expect(tester.widget<FilledButton>(check).onPressed, isNull);
         await tester.pump(const Duration(milliseconds: 650));
@@ -572,20 +619,96 @@ void main() {
         ),
       );
       const english = 'A flower that blooms in water.';
-      expect(find.text('Check answer'), findsOneWidget);
+      expect(find.text('సరిచూడు'), findsOneWidget);
+      expect(find.text('Check answer'), findsNothing);
       expect(find.text(english), findsNothing);
       settings.setEnglishHelper(true);
       await tester.pumpAndSettle();
       expect(find.text(english), findsOneWidget);
+      expect(find.text('Check answer'), findsOneWidget);
       expect(find.text('నీటిలో పూసే పువ్వు'), findsOneWidget);
       settings.setEnglishHelper(false);
       await tester.pumpAndSettle();
       expect(find.text(english), findsNothing);
-      expect(find.text('Check answer'), findsOneWidget);
+      expect(find.text('Check answer'), findsNothing);
+      expect(find.text('సరిచూడు'), findsOneWidget);
       expect(find.text('నీటిలో పూసే పువ్వు'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Practice progress announcement follows English Helper', (
+    tester,
+  ) async {
+    final settings = AppSettingsController();
+    addTearDown(settings.dispose);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: settings,
+        child: const MaterialApp(home: KidsGameScreen()),
+      ),
+    );
+    final progress = find.bySemanticsLabel('ప్రశ్న పురోగతి');
+    expect(tester.getSemantics(progress).value, '1 / 5');
+    settings.setEnglishHelper(true);
+    await tester.pumpAndSettle();
+    expect(tester.getSemantics(progress).value, '1 of 5');
+    semantics.dispose();
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'Practice parrot keeps one character and one box (reduced=$reduced)',
+      (tester) async {
+        await tester.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: AppSettingsController(),
+            child: MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(disableAnimations: reduced),
+                child: const KidsGameScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final parrots = find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is ResizeImage &&
+              ((widget.image as ResizeImage).imageProvider as AssetImage)
+                  .assetName
+                  .contains('parrot-'),
+        );
+        Image parrot() => tester.widget<Image>(parrots);
+        String asset(Image image) =>
+            ((image.image as ResizeImage).imageProvider as AssetImage)
+                .assetName;
+        final idle = parrot();
+        expect(asset(idle), HomeArtwork.practiceIdle);
+        expect(asset(idle), isNot(HomeArtwork.welcome));
+        await tester.tap(find.byKey(const ValueKey('kids-answer-లం')));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'సరిచూడు'));
+        await tester.pump();
+        if (!reduced) {
+          await tester.pump(const Duration(milliseconds: 100));
+          final mid = tester.widgetList<Image>(parrots).toList();
+          expect(mid, hasLength(2));
+          for (final image in mid) {
+            expect((image.width, image.height), (idle.width, idle.height));
+          }
+        }
+        await tester.pump(const Duration(milliseconds: 250));
+        final happy = parrot();
+        expect(asset(happy), HomeArtwork.celebration);
+        expect((happy.width, happy.height), (idle.width, idle.height));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets('learning back action returns Home without discarding progress', (
     tester,
@@ -600,13 +723,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('kids-answer-లం')));
     await tester.tap(find.byKey(const ValueKey('kids-answer-లం')));
-    await tester.ensureVisible(
-      find.byTooltip('ఆటలకు వెళ్లు / Return to activities'),
-    );
-    await tester.tap(find.byTooltip('ఆటలకు వెళ్లు / Return to activities'));
+    await tester.ensureVisible(find.byTooltip('ఆటలకు వెళ్లు'));
+    await tester.tap(find.byTooltip('ఆటలకు వెళ్లు'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('హోమ్‌కు వెళ్లు / Back to Home'));
-    await tester.tap(find.byTooltip('హోమ్‌కు వెళ్లు / Back to Home'));
+    await tester.ensureVisible(find.byTooltip('హోమ్‌కు వెళ్లు'));
+    await tester.tap(find.byTooltip('హోమ్‌కు వెళ్లు'));
     await tester.pumpAndSettle();
     expect(find.text('Classic Padakeli'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('nav-learn')));

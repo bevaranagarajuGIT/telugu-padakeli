@@ -14,14 +14,19 @@ class KidsLearningText extends StatelessWidget {
     super.key,
   }) : _isControl = false;
 
+  /// A button/navigation label. By default the English line is always shown
+  /// (Home, Classic, Riddles, Writing and Progress stay bilingual). Kids and
+  /// Practice pass [followsHelper] so their controls are Telugu-only while
+  /// English Helper is off.
   const KidsLearningText.control(
     this.telugu, {
     required String this.english,
     this.style,
     this.englishStyle,
     this.center = false,
+    bool followsHelper = false,
     super.key,
-  }) : _isControl = true;
+  }) : _isControl = !followsHelper;
 
   final String telugu;
   final String? english;
@@ -29,6 +34,15 @@ class KidsLearningText extends StatelessWidget {
   final TextStyle? englishStyle;
   final bool center;
   final bool _isControl;
+
+  /// Tooltip / screen-reader text for Kids and Practice: `telugu / english`
+  /// while English Helper is on, Telugu only while it is off.
+  static String label(BuildContext context, String telugu, String english) =>
+      context.select<AppSettingsController, bool>(
+        (settings) => settings.englishHelper,
+      )
+      ? '$telugu / $english'
+      : telugu;
 
   @override
   Widget build(BuildContext context) {

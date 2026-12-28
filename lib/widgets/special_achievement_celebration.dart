@@ -9,7 +9,7 @@ import 'kids_completion_scene.dart';
 import 'kids_learning_text.dart';
 
 /// External artwork is injected only after a separate provenance review.
-/// The default character is original articulated Flutter vector geometry.
+/// The default character is the owner-approved Bala Hanuman artwork.
 class SpecialAchievementCelebration extends StatelessWidget {
   const SpecialAchievementCelebration({
     required this.completed,

@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../app/theme/app_colors.dart';
+import '../core/app_settings_controller.dart';
+import 'bal_hanuman_character.dart';
 import 'premium_telugu_text.dart';
 
 enum EngagementMoment { correct, retry, completion }
@@ -12,16 +15,20 @@ class AnswerCharacterCelebration extends StatefulWidget {
     required this.child,
     this.animate = true,
     this.answerIndex = 0,
+    this.englishFollowsHelper = false,
     super.key,
   }) : assert(answerIndex >= 0);
 
   final Widget child;
   final bool animate;
   final int answerIndex;
-  static const artworks = [
-    AssetImage('assets/artwork/kids/hanuman-answer-wave.png'),
-    AssetImage('assets/artwork/kids/hanuman-answer-clap.png'),
-  ];
+
+  /// Kids screens hide the English praise line when English Helper is off;
+  /// Classic and Riddles are always bilingual and keep it.
+  final bool englishFollowsHelper;
+
+  /// Correct answers alternate these rendered reactions.
+  static const gestures = [BalHanumanGesture.wave, BalHanumanGesture.clap];
 
   @override
   State<AnswerCharacterCelebration> createState() =>
@@ -33,11 +40,22 @@ class _AnswerCharacterCelebrationState
   final _portal = OverlayPortalController()..show();
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.animate) BalHanumanArtwork.precache(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!widget.animate) return widget.child;
-    final artwork =
-        AnswerCharacterCelebration.artworks[widget.answerIndex %
-            AnswerCharacterCelebration.artworks.length];
+    final showEnglish =
+        !widget.englishFollowsHelper ||
+        context.select<AppSettingsController?, bool>(
+          (settings) => settings?.englishHelper ?? true,
+        );
+    final gesture =
+        AnswerCharacterCelebration.gestures[widget.answerIndex %
+            AnswerCharacterCelebration.gestures.length];
     return EngagementTimeline(
       duration: const Duration(milliseconds: 900),
       builder: (context, motion) => OverlayPortal(
@@ -51,7 +69,6 @@ class _AnswerCharacterCelebrationState
               (motion.value / 0.18).clamp(0.0, 1.0),
             );
             final exit = ((1 - motion.value) / 0.12).clamp(0.0, 1.0);
-            final frame = math.min(17, (motion.value * 18).floor());
             return Positioned.fill(
               child: IgnorePointer(
                 child: ExcludeSemantics(
@@ -100,46 +117,35 @@ class _AnswerCharacterCelebrationState
                                                 motion.value,
                                               ),
                                             ),
-                                            ClipRect(
-                                              child: Stack(
-                                                children: [
-                                                  Positioned(
-                                                    key: const ValueKey(
-                                                      'answer-hanuman-sprite',
-                                                    ),
-                                                    left: -(frame % 6) * 340.0,
-                                                    top: -(frame ~/ 6) * 340.0,
-                                                    width: 2040,
-                                                    height: 1020,
-                                                    child: Image(
-                                                      image: artwork,
-                                                      key: const ValueKey(
-                                                        'answer-hanuman-artwork',
-                                                      ),
-                                                      fit: BoxFit.fill,
-                                                      filterQuality:
-                                                          FilterQuality.medium,
-                                                      excludeFromSemantics:
-                                                          true,
-                                                    ),
-                                                  ),
-                                                ],
+                                            Padding(
+                                              padding: const EdgeInsets.all(10),
+                                              child: BalHanumanArtwork(
+                                                key: const ValueKey(
+                                                  'answer-hanuman-artwork',
+                                                ),
+                                                progress: motion,
+                                                gesture: gesture,
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(height: 12),
-                                      const Text(
-                                        'Well done!',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w800,
-                                          color: Colors.white,
-                                          decoration: TextDecoration.none,
+                                      if (showEnglish) ...[
+                                        const SizedBox(height: 12),
+                                        const Text(
+                                          'Well done!',
+                                          key: ValueKey(
+                                            'answer-celebration-english',
+                                          ),
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 26,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                            decoration: TextDecoration.none,
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),

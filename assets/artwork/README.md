@@ -1,4 +1,4 @@
-# Home artwork
+# Telugu Padakeli artwork
 
 ## Current vocabulary artwork
 
@@ -8,12 +8,13 @@ banana, lotus, cat, fish, pencil and elephant. Equal sheet cells are fitted into
 512x512 RGBA canvases with consistent safe margins using the existing Dart image
 dependency and `tool/prepare_learning_artwork.dart`. Objects are not stretched or
 tightly cropped. Disconnected neighboring-object fragments are removed before
-scaling, preserving the main object's connected silhouette. The parrot is used
-in picture questions; reserved objects do not inflate question or
-reviewed-vocabulary counts. Picture questions use the newer standalone
+scaling, preserving the main object's connected silhouette. mango-v2.png
+(picture questions) and parrot, book, banana, lotus, cat, fish, pencil and
+elephant (picture questions and expanded picture activities) are used in the
+app. Picture questions use the newer standalone
 `kids/mango-v2.png`, generated separately without image editing; its original
 prompt and provenance are preserved in `kids/mango-v2.md`. The sheet's
-`kids/mango.png` remains available.
+`kids/mango.png` is retained but not shown.
 
 `kids/ATTRIBUTION.txt` records the source ID, transformation, use, missing audio
 and unresolved human art/rights review. It is bundled in the application's
@@ -23,7 +24,29 @@ artwork remains unchanged.
 
 ## Correct-answer character
 
-Learn and Practice alternate `kids/hanuman-answer-wave.png` and
+Since the owner-approved Bala Hanuman artwork update (2026-12-28), Kids Learn
+and Practice (after a correct answer), Riddles (when a level is completed) and
+Classic (on the puzzle-completion dialog) show rendered Bala Hanuman poses in
+the celebration popup: `kids/bala-hanuman-wave.webp` and
+`kids/bala-hanuman-clap.webp`. `AnswerCharacterCelebration.gestures` still
+alternates wave and clap by question position (wave, clap, wave). Level
+completion uses `kids/bala-hanuman-celebrate.webp`. The existing
+`BalHanumanPose` timeline moves the whole image (pop-in, sway, hops, clap
+bounce) inside the same 900 ms popup and 3.5 s completion timelines, with the
+same gold rays, praise, reduced-motion skip and lifecycle handling. The poses
+are precached after launch. If an image cannot load, the original code-drawn
+character (`BalHanumanPainter`) is shown instead. Provenance is in
+`kids/ATTRIBUTION.txt`.
+
+Phase 4B (2026-12-27) briefly used the original code-drawn Bal Hanuman
+(`lib/widgets/bal_hanuman_character.dart`) for these moments. The owner judged
+its appearance poor and approved the rendered replacement.
+
+The two reference-derived sprite sheets described below were retired. They
+were moved to `assets/artwork/retired/`, which `pubspec.yaml` does not declare,
+so they are no longer packaged. The history below is kept for the record.
+
+Previously, Learn and Practice alternated `kids/hanuman-answer-wave.png` and
 `kids/hanuman-answer-clap.png` instead of per-answer star bursts. Selection uses
 the zero-based question position (wave, clap, wave), not retry counts or rebuilds.
 Practice continues the sequence across levels; Learn starts it per activity.
@@ -77,6 +100,11 @@ input, not an additional runtime Flutter asset. The existing opening-artwork
 attribution is also exposed as **App icon** in the application's licenses.
 The source's CC BY-SA treatment, authenticity review and unresolved
 generation/distribution terms apply to these derived icons as well.
+
+Owner decision, 2026-12-28: the owner chose to keep this original launcher
+icon. The Phase 4D "Option A" icon (a code-drawn golden Telugu letter on royal
+blue) was implemented and then withdrawn before any commit; its masters and
+generator are not part of the repository.
 
 ## Opening artwork
 
@@ -208,9 +236,17 @@ fidelity to unseen references. No Meowdoku cat, logo, source, or artwork was use
 The welcome parrot was used as the explicit visual reference for the celebration
 pose and all four feature illustrations.
 There is no lettering in the generated images; actual Telugu/English labels
-remain Flutter text using the existing local fonts.
+remain Flutter text using the existing local fonts. (This applies to the
+original set. The refined `classic-refined.png` that replaced it contains three
+drawn Telugu letters; it is the only bundled image with baked-in lettering.)
 
 ## Asset manifest and repeatable briefs
+
+Current Home artwork is the refined set (parrot-refined, classic-, learn-,
+riddles-, daily-, progress-refined) described in `home/ATTRIBUTION.txt`, plus
+`home-background.png`, `parrot-welcome.png` and `parrot-celebrate.png` from the
+table below (the two parrot poses are the Practice hint pair since Phase 4D).
+The other four files below are superseded and unused.
 
 All paths below are under `assets/artwork/home/`. Keep rounded forms, soft
 dimensional shading, gentle upper-left lighting, and blue/purple/teal/orange/
@@ -257,6 +293,16 @@ Original tool image IDs (SHA-256 identifiers, **not** bundled-file checksums):
 | Progress | `954c44debb7306cb358f2527198c1eeae3f56392b698fa80a45151bc19b554ba` |
 
 ## Integration and motion
+
+### Bal Hanuman: rendered artwork (current, 2026-12-28)
+
+The owner reviewed the code-drawn character on a device, judged it poor and
+approved rendered Bala Hanuman art ("Concept A", chosen from three concepts).
+The three poses in `kids/` (wave, clap, celebrate) replace it on screen; see
+`kids/ATTRIBUTION.txt` for generation, processing, the generator-terms check
+and the remaining YELLOW rights status. The vector character below is kept in code as the load-failure
+fallback, and its pose timeline now drives the artwork's motion. The rest of
+this section is the history of the vector character.
 
 ### Bal Hanuman special achievement: original Flutter vector character
 
@@ -311,8 +357,9 @@ Optional replacement artwork, after rights review and approval:
   these derivatives. This task creates none of these files.
 - Optional reviewed audio: `assets/audio/celebrations/magic-entrance.wav`,
   `star-reward.wav`, `level-completion.wav`, with corresponding provenance and
-  commercial/derivative permission records. No audio is currently bundled;
-  existing sound preferences/lifecycle gates retain intentional silence.
+  commercial/derivative permission records. Four synthesised reward effects
+  are bundled in `assets/audio/effects` and play only when sound is turned on
+  (off by default); the celebration files listed here remain optional.
 
 Commission an independently designed, respectful mythological interpretation;
 approval of a concept alone does not clear modern third-party character art.
@@ -331,8 +378,9 @@ and does not resume stale celebrations. Scoring/reward ownership stays in the
 learning controller; only an actually earned star receives new-reward wording.
 The reusable reaction widget accepts a decorative child, but no parrot image is
 attached to it. Existing parrot images and their existing Home motion are unchanged.
-Audio is a silent backend with an OFF-by-default session preference; future
-backends require reviewed bundled sources and must cancel pending/active playback.
+Audio was originally a silent backend. It now plays the four bundled reward
+effects when the player turns sound on (off by default); backends must cancel
+pending/active playback.
 No event queues audio for later replay after navigation, resume or re-enabling.
 
 The richer Kids completion scene in `lib/widgets/kids_completion_scene.dart`
@@ -350,9 +398,12 @@ are involved; this does not change pending clearance of existing generated art.
 On compact screens, the title and tagline sit over the decorative scene with a
 blue contrast scrim; other body text and actions remain outside the artwork.
 The header grows with text, and the parrot stays on the right. Wider screens
-retain the side-by-side composition. The parrot welcomes new sessions and uses
-its static celebration pose when returning to Home after
-visiting Classic (a welcome-back illustration, **not** a completion reward).
+retain the side-by-side composition. The parrot welcomes the player on Home;
+returning from Classic changes only its motion. In the original Practice hint
+panel the parrot uses one matched pair (Phase 4D): `parrot-welcome.png` while
+the child thinks and `parrot-celebrate.png` after a correct answer, in the same
+box, with a 200 ms cross-fade that is instant under reduced motion. Home and
+Kids keep `parrot-refined.png`.
 Feature illustrations retain real labels, Coming Soon states, and existing
 keyboard/semantic activation. Decorative images are excluded from semantics.
 Large accessibility text hides the optional Home scene to prioritize content;

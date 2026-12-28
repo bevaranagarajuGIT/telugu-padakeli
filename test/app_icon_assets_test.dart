@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show sqrt2;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,5 +142,33 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('Android 12+ splash mark fits inside the circular icon mask', () {
+    for (final variant in ['values-v31', 'values-night-v31']) {
+      final styles = File(
+        '$androidResources/$variant/styles.xml',
+      ).readAsStringSync();
+      expect(styles, contains('@drawable/padakeli_splash_mark'));
+    }
+    final splash = File(
+      '$androidResources/drawable/padakeli_splash_mark.xml',
+    ).readAsStringSync();
+    final original = File(
+      '$androidResources/drawable/padakeli_mark.xml',
+    ).readAsStringSync();
+    final paths = RegExp(r'pathData="([^"]+)"');
+    expect(
+      paths.allMatches(splash).map((m) => m[1]).toList(),
+      paths.allMatches(original).map((m) => m[1]).toList(),
+      reason: 'splash must reuse the original mark artwork unchanged',
+    );
+    final scale = double.parse(
+      RegExp(r'scaleX="([\d.]+)"').firstMatch(splash)![1]!,
+    );
+    expect(splash, contains('scaleY="$scale"'));
+    // Mark corners sit at (8,8)-(92,92): 42 * sqrt(2) units from centre.
+    // Android 12+ shows only a centred circle of radius 100/3 units.
+    expect(42 * sqrt2 * scale, lessThan(100 / 3));
   });
 }

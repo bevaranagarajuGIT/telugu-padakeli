@@ -6,6 +6,7 @@ import '../../screens/padakeli_onboarding_screen.dart';
 import '../../screens/padakeli_splash_screen.dart';
 import '../../services/onboarding_store.dart';
 import '../../shared/widgets/opening_artwork.dart';
+import '../../widgets/bal_hanuman_character.dart';
 import 'app_shell.dart';
 
 Future<void> waitForLaunchFrame() =>
@@ -75,6 +76,8 @@ class _AppLaunchGateState extends State<AppLaunchGate> {
         await _splashEntered.future;
       }
       if (mounted) setState(() => _completed = completed);
+      // Not awaited: warms the short answer popup without delaying launch.
+      if (mounted) BalHanumanArtwork.precache(context);
     } catch (error, stack) {
       debugPrint('Opening initialization failed: $error\n$stack');
       if (mounted) {
