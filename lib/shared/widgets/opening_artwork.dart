@@ -278,7 +278,7 @@ class PrimaryActionButton extends StatelessWidget {
         children: [
           Flexible(
             child: PremiumTeluguText(
-              busy ? 'దాచుతున్నాము...' : 'ప్రారంభిద్దాం',
+              busy ? 'భద్రపరుస్తున్నాం...' : 'ప్రారంభిద్దాం',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: AppColors.navy,

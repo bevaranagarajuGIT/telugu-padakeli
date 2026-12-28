@@ -81,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: onSettings,
-                                  child: const Text('Settings / వివరాలు'),
+                                  child: const Text('Settings / సెట్టింగ్స్'),
                                 ),
                               ],
                             ),
@@ -98,57 +98,9 @@ class HomeScreen extends StatelessWidget {
                                 ),
                                 borderRadius: BorderRadius.circular(22),
                               ),
-                              child: FilledButton.icon(
-                                key: const ValueKey('home-resume'),
-                                onPressed: onResume ?? onClassic,
-                                icon: const Icon(
-                                  Icons.play_arrow_rounded,
-                                  size: 36,
-                                ),
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(48, 72),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
-                                    vertical: 10,
-                                  ),
-                                  backgroundColor: Colors.transparent,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(22),
-                                  ),
-                                ),
-                                label: Row(
-                                  children: [
-                                    Expanded(
-                                      child: KidsLearningText.control(
-                                        'కొనసాగించండి',
-                                        english:
-                                            hasActivePuzzle && !hasSavedLearning
-                                            ? 'Resume Classic'
-                                            : 'Resume learning',
-                                        style: theme.textTheme.titleLarge
-                                            ?.copyWith(
-                                              color: Colors.white,
-                                              fontSize:
-                                                  (theme
-                                                          .textTheme
-                                                          .bodyLarge
-                                                          ?.fontSize ??
-                                                      16) *
-                                                  1.25,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                        englishStyle: theme.textTheme.bodyLarge
-                                            ?.copyWith(
-                                              fontFamily: 'Roboto',
-                                              color: Colors.white,
-                                            ),
-                                        center: true,
-                                      ),
-                                    ),
-                                    const Icon(Icons.chevron_right_rounded),
-                                  ],
-                                ),
+                              child: _resumeButton(
+                                theme,
+                                stackIcons: large && contentWidth < 380,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -312,6 +264,65 @@ class HomeScreen extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _resumeButton(ThemeData theme, {required bool stackIcons}) {
+    const key = ValueKey('home-resume');
+    const play = Icon(Icons.play_arrow_rounded, size: 36);
+    const chevron = Icon(Icons.chevron_right_rounded);
+    final onPressed = onResume ?? onClassic;
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(48, 72),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      backgroundColor: Colors.transparent,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    );
+    final label = KidsLearningText.control(
+      'కొనసాగించండి',
+      english: hasActivePuzzle && !hasSavedLearning
+          ? 'Resume Classic'
+          : 'Resume learning',
+      style: theme.textTheme.titleLarge?.copyWith(
+        color: Colors.white,
+        fontSize: (theme.textTheme.bodyLarge?.fontSize ?? 16) * 1.25,
+        fontWeight: FontWeight.w700,
+      ),
+      englishStyle: theme.textTheme.bodyLarge?.copyWith(
+        fontFamily: 'Roboto',
+        color: Colors.white,
+      ),
+      center: true,
+    );
+    if (stackIcons) {
+      return FilledButton(
+        key: key,
+        onPressed: onPressed,
+        style: style,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [play, chevron],
+            ),
+            label,
+          ],
+        ),
+      );
+    }
+    return FilledButton.icon(
+      key: key,
+      onPressed: onPressed,
+      icon: play,
+      style: style,
+      label: Row(
+        children: [
+          Expanded(child: label),
+          chevron,
+        ],
       ),
     );
   }

@@ -17,8 +17,14 @@ import '../../shared/widgets/bottom_navigation.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
-    this.writingEnabled = const bool.fromEnvironment('ENABLE_AKSHARA_WRITING'),
-    this.cultureEnabled = const bool.fromEnvironment('ENABLE_TELUGU_CULTURE'),
+    this.writingEnabled = const bool.fromEnvironment(
+      'ENABLE_AKSHARA_WRITING',
+      defaultValue: true,
+    ),
+    this.cultureEnabled = const bool.fromEnvironment(
+      'ENABLE_TELUGU_CULTURE',
+      defaultValue: true,
+    ),
     super.key,
   });
 
@@ -56,6 +62,7 @@ class _AppShellState extends State<AppShell> {
       _visited.remove(4);
       if (_selectedIndex == 4) _select(0);
     }
+    if (!widget.cultureEnabled) _closeCulture();
   }
 
   Future<void> _openDaily({String? date}) async {
@@ -141,7 +148,7 @@ class _AppShellState extends State<AppShell> {
 
   // Culture is shown inside the Home tab so the bottom tabs stay available.
   void _openCulture() {
-    if (_cultureOpen) return;
+    if (!widget.cultureEnabled || _cultureOpen) return;
     context.read<Diagnostics?>()?.location(DiagnosticScreen.culture);
     context.read<EngagementAudioManager?>()?.stop();
     context.read<PronunciationAudioManager?>()?.stop();

@@ -56,6 +56,16 @@ void main() {
             'classic',
             'learn',
             'riddles',
+            if (find
+                .byKey(const ValueKey('home-writing'))
+                .evaluate()
+                .isNotEmpty)
+              'writing',
+            if (find
+                .byKey(const ValueKey('home-culture'))
+                .evaluate()
+                .isNotEmpty)
+              'culture',
             'daily',
             'progress',
           ])
@@ -63,14 +73,25 @@ void main() {
         ];
         final original = actions.map(tester.getRect).toList();
         if (size.width == 430 && systemScale == 1) {
+          final footer = find.textContaining('Start an activity.');
+          final scrollable = find.descendant(
+            of: find.byType(HomeScreen),
+            matching: find.byType(Scrollable),
+          );
+          final position = tester.state<ScrollableState>(scrollable).position;
+          // When optional Home cards extend the page, verify its end is reachable.
+          if (position.maxScrollExtent > 0) {
+            position.jumpTo(position.maxScrollExtent);
+            await tester.pumpAndSettle();
+          }
           expect(
             tester.getTopLeft(find.byType(NavigationBar)).dy -
-                tester
-                    .getBottomLeft(find.textContaining('Start an activity.'))
-                    .dy,
+                tester.getBottomLeft(footer).dy,
             inInclusiveRange(0, 24),
-            reason: 'Tall phones should use spare space for activity artwork.',
+            reason: 'The footer should be above the tabs without a large gap.',
           );
+          position.jumpTo(position.minScrollExtent);
+          await tester.pumpAndSettle();
         }
         for (final dark in [true, false, true, false]) {
           await tester.tap(find.byTooltip('Settings'));

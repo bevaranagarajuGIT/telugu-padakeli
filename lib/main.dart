@@ -46,7 +46,13 @@ Future<void> main() async {
       'Original vocabulary illustrations',
     ], vocabularyNotice);
   });
-  runApp(TeluguPadakeliApp(progress: progress, diagnostics: diagnostics));
+  runApp(
+    TeluguPadakeliApp(
+      progress: progress,
+      diagnostics: diagnostics,
+      engagementAudioBackend: () => AssetEngagementAudioBackend()..load(),
+    ),
+  );
 }
 
 class TeluguPadakeliApp extends StatelessWidget {
@@ -55,6 +61,7 @@ class TeluguPadakeliApp extends StatelessWidget {
     this.waitForFirstFrame = waitForLaunchFrame,
     this.progress,
     this.diagnostics,
+    this.engagementAudioBackend,
     super.key,
   });
 
@@ -62,6 +69,9 @@ class TeluguPadakeliApp extends StatelessWidget {
   final Future<void> Function() waitForFirstFrame;
   final LearningProgress? progress;
   final Diagnostics? diagnostics;
+
+  /// Reward-effect backend; omitted (tests) means the silent backend.
+  final EngagementAudioBackend Function()? engagementAudioBackend;
 
   @override
   Widget build(BuildContext context) {
@@ -79,13 +89,18 @@ class TeluguPadakeliApp extends StatelessWidget {
           create: (context) =>
               AppSettingsController(progress: context.read<LearningProgress>()),
         ),
-        Provider(
-          create: (context) =>
-              EngagementAudioManager(context.read<AppSettingsController>()),
-          dispose: (_, audio) => audio.dispose(),
-        ),
         ChangeNotifierProvider(
           create: (_) => PronunciationAudioManager()..load(),
+        ),
+        Provider(
+          create: (context) => EngagementAudioManager(
+            context.read<AppSettingsController>(),
+            backend:
+                engagementAudioBackend?.call() ??
+                const SilentEngagementAudioBackend(),
+            speech: context.read<PronunciationAudioManager>(),
+          ),
+          dispose: (_, audio) => audio.dispose(),
         ),
       ],
       child: _PersistenceLifecycle(

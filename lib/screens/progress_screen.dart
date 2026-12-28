@@ -400,7 +400,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             tilePadding: EdgeInsets.zero,
             childrenPadding: const EdgeInsets.only(bottom: 16),
             title: KidsLearningText.control(
-              'లెక్కల గురించి',
+              'పురోగతిని ఎలా లెక్కిస్తాం',
               english: 'How progress is counted',
               style: theme.textTheme.titleMedium,
             ),

@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_settings_controller.dart';
 import '../core/learning_progress.dart';
+import '../services/engagement_audio_manager.dart';
 import '../services/pronunciation_audio_manager.dart';
 import '../widgets/app_page.dart';
 import '../widgets/section_title.dart';
@@ -103,7 +105,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SwitchListTile(
                       key: const ValueKey('diagnostics-setting'),
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('స్థానిక చరిత్ర / Local diagnostics'),
+                      title: const Text(
+                        'వాడుక, లోపాల సమాచారం / Local diagnostics',
+                      ),
                       subtitle: const Text(
                         'Up to 100 screen/level and error-category events for '
                         '7 days on this device. No answers or personal details. '
@@ -125,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ? null
                           : () => _diagnosticAction(diagnostics.clear),
                       child: const Text(
-                        'చరిత్ర తొలగించు / Clear diagnostic history',
+                        'ఈ సమాచారం తొలగించు / Clear diagnostic history',
                       ),
                     ),
                     if (diagnostics.storageError != null) ...[
@@ -202,16 +206,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 22),
-          Card(
-            child: SwitchListTile(
-              key: const ValueKey('sound-setting'),
-              title: const Text('శబ్దం / Reward sound preference'),
-              subtitle: const Text(
-                'ప్రస్తుతం శబ్దాలు లేవు. అనుమతి ఉన్న శబ్దాలు '
-                'జోడించిన తర్వాత ఈ సెట్టింగ్ పని చేస్తుంది.',
+          ValueListenableBuilder<bool>(
+            valueListenable:
+                context.read<EngagementAudioManager?>()?.availability ??
+                const _Unavailable(),
+            builder: (context, soundsAvailable, _) => Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    key: const ValueKey('sound-setting'),
+                    title: const Text('ఆటలో శబ్దాలు / Reward sound preference'),
+                    subtitle: Text(
+                      soundsAvailable
+                          ? 'సరైన సమాధానం, మళ్లీ ప్రయత్నం, ఆట పూర్తి, బహుమతి '
+                                'సమయాల్లో చిన్న శబ్దాలు వినిపిస్తాయి.\nShort offline sounds for '
+                                'correct answers, retries, completion and '
+                                'rewards in Kids activities.'
+                          : 'ప్రస్తుతం శబ్దాలు లేవు. అందుకే ఈ సెట్టింగ్ '
+                                'ఇప్పుడు ఏ శబ్దాన్నీ వినిపించదు.',
+                    ),
+                    value: settings.soundEnabled,
+                    onChanged: settings.setSoundEnabled,
+                  ),
+                  if (soundsAvailable && settings.soundEnabled)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final (cue, label) in const [
+                            (EngagementCue.correct, 'సరైన సమాధానం / Correct'),
+                            (
+                              EngagementCue.retry,
+                              'మళ్లీ ప్రయత్నించండి / Retry',
+                            ),
+                            (EngagementCue.completion, 'పూర్తయింది / Complete'),
+                            (EngagementCue.reward, 'బహుమతి / Reward'),
+                          ])
+                            OutlinedButton.icon(
+                              key: ValueKey('sound-preview-${cue.name}'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                              ),
+                              onPressed: () =>
+                                  context.read<EngagementAudioManager?>()?.play(
+                                    cue,
+                                    isForeground:
+                                        ModalRoute.isCurrentOf(context) ?? true,
+                                  ),
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: Text(label),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-              value: settings.soundEnabled,
-              onChanged: settings.setSoundEnabled,
             ),
           ),
           const SizedBox(height: 22),
@@ -223,6 +275,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   key: const ValueKey('daily-goal-setting'),
                   initialValue: progress.dailyGoal,
                   isExpanded: true,
+                  // Dense mode caps the selected item at 24px, clipping Telugu.
+                  isDense: false,
                   decoration: const InputDecoration(
                     labelText: 'రోజువారీ లక్ష్యం / Daily goal',
                     helperText: 'Distinct correct questions per local day.',
@@ -252,11 +306,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 TextButton.icon(
                   onPressed: progress.flush,
                   icon: const Icon(Icons.save_outlined),
-                  label: const Text('Retry saving / మళ్లీ సేవ్ చేయి'),
+                  label: const Text('మళ్లీ భద్రపరచు / Retry saving'),
                 ),
             ],
             OutlinedButton.icon(
               key: const ValueKey('reset-progress-setting'),
+              // A fixed radius keeps a wrapped label clear of the outline;
+              // at one line it matches the default stadium shape.
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
               onPressed: () => _reset(context, progress),
               icon: const Icon(Icons.delete_outline_rounded),
               label: const Text('అభ్యాస పురోగతి తొలగించు / Reset progress'),
@@ -283,10 +349,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           '${pronunciation.pack.clips.length} reviewed offline '
                           'recordings. Tap Listen or Replay in Kids activities. '
                           'Listening is manual and separate from reward sounds.'
-                    : 'మానవ సమీక్ష చేసిన ఉచ్చారణ రికార్డింగులు ఇంకా లేవు.\n'
-                          'Pronunciation is unavailable. Native-speaker '
-                          'recordings are pending; no approved audio files '
-                          'are bundled yet.'),
+                    : 'తెలుగు ఉచ్చారణ ఆడియో ఇంకా అందుబాటులో లేదు.\n'
+                          'Telugu pronunciation audio is not available yet.'),
             key: const ValueKey('pronunciation-status'),
             style: Theme.of(context).textTheme.bodyLarge,
           ),
@@ -298,11 +362,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: const Text('మళ్లీ ప్రయత్నించండి / Retry recordings'),
             ),
           const SizedBox(height: 8),
-          Text(
-            'Reward sound is a saved preference, not working playback. '
-            'Pronunciation never plays automatically and needs no microphone '
-            'or network.',
-            style: Theme.of(context).textTheme.bodyLarge,
+          ValueListenableBuilder<bool>(
+            valueListenable:
+                context.read<EngagementAudioManager?>()?.availability ??
+                const _Unavailable(),
+            builder: (context, soundsAvailable, _) => Text(
+              soundsAvailable
+                  ? 'Reward sounds are short original effects stored in the '
+                        'app. They play only when switched on and never over '
+                        'pronunciation. Pronunciation never plays '
+                        'automatically and needs no microphone or network.'
+                  : 'Reward sound is a saved preference, not working '
+                        'playback. Pronunciation never plays automatically '
+                        'and needs no microphone or network.',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
           ),
         ],
       ),
@@ -341,4 +415,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
+}
+
+class _Unavailable implements ValueListenable<bool> {
+  const _Unavailable();
+
+  @override
+  bool get value => false;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

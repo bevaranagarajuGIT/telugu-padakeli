@@ -234,7 +234,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       debugPrint('Local crossword loading failed: $error\n$stack');
       if (!mounted || request != widget.puzzleRequest) return;
       setState(
-        () => _loadError = 'పదకేళిని లోడ్ చేయలేకపోయాము. మళ్ళీ ప్రయత్నించండి.',
+        () => _loadError = 'పదకేళిని లోడ్ చేయలేకపోయాము. మళ్లీ ప్రయత్నించండి.',
       );
     }
   }
@@ -278,7 +278,8 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       _selectedCellIndex = _selectedClue == null
           ? null
           : _selectedClue!.row * puzzle.gridSize + _selectedClue!.column;
-      if (saved.isNotEmpty && saved['signature'] != puzzle.progressSignature) {
+      if (saved.isNotEmpty &&
+          !puzzle.acceptsProgressSignature(saved['signature'])) {
         _message =
             'Saved content changed. This board starts fresh; other progress is kept.';
       } else if (saved.isNotEmpty) {
@@ -537,7 +538,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       _selectedCellIndex = index;
       _incorrectCells.remove(index);
       _hintCount++;
-      _message = 'ఒక అక్షరం చూపించబడింది.';
+      _message = 'ఒక అక్షరం చూపించాం.';
     });
     _validateCompletedWords();
     _persist();
@@ -769,7 +770,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'మీ సమాధానాలు, వాడిన సూచనల లెక్క తీసివేయబడతాయి.\n\n'
+              'మీ సమాధానాలు, వాడిన సూచనల లెక్క తొలగిపోతాయి.\n\n'
               'Your answers and hint count will be cleared.',
             ),
             const SizedBox(height: 24),
@@ -1010,7 +1011,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
               key: const ValueKey('retry-puzzles'),
               onPressed: _loadPuzzles,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('మళ్ళీ ప్రయత్నించండి (Retry)'),
+              label: const Text('మళ్లీ ప్రయత్నించండి / Retry'),
             ),
           ],
         ),
@@ -1928,7 +1929,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
                   choose(() => _openPuzzle(_levelPuzzles[_puzzleNumber])),
               style: filledStyle(AppColors.deepBlue, Colors.white),
               icon: const Icon(Icons.arrow_forward_rounded),
-              label: _controlLabel('తదుపరి పదకేళి', 'Next puzzle'),
+              label: _controlLabel('తరువాతి పదకేళి', 'Next puzzle'),
             ),
             const SizedBox(height: 12),
           ] else if (nextLevel != null) ...[

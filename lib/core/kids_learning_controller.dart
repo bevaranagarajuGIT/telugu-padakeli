@@ -54,7 +54,7 @@ class KidsActivitySession extends ChangeNotifier {
     final solved = savedMap(saved['solved']);
     return saved['complete'] == true &&
         activity.questions.every(
-          (item) => solved[item.id] == item.progressSignature,
+          (item) => item.acceptsProgressSignature(solved[item.id]),
         );
   }
 
@@ -65,7 +65,7 @@ class KidsActivitySession extends ChangeNotifier {
     }
     final solved = savedMap(saved['solved']);
     for (final item in activity.questions) {
-      if (solved[item.id] == item.progressSignature) {
+      if (item.acceptsProgressSignature(solved[item.id])) {
         _solved[item.id] = item.progressSignature;
       }
     }
@@ -84,7 +84,7 @@ class KidsActivitySession extends ChangeNotifier {
         ? firstUnsolved
         : 0;
     _complete = hasSavedCompletion(activity, saved);
-    if (saved['signature'] == question.progressSignature) {
+    if (question.acceptsProgressSignature(saved['signature'])) {
       final choice = saved['choice'];
       if (choice is String &&
           question.choices.any((item) => item.telugu == choice)) {

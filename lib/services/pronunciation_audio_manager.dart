@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'engagement_audio_manager.dart' show SpeechActivity;
 import 'pronunciation_pack.dart';
 
 abstract interface class PronunciationBackend {
@@ -13,17 +14,28 @@ abstract interface class PronunciationBackend {
   Future<void> dispose();
 }
 
-class BundledPronunciationBackend implements PronunciationBackend {
+/// Optional backend capability reporting that a clip finished naturally.
+abstract interface class PronunciationPlaybackCompletion {
+  Stream<void> get completions;
+}
+
+class BundledPronunciationBackend
+    implements PronunciationBackend, PronunciationPlaybackCompletion {
   AudioPlayer? _player;
   Future<void> _tail = Future.value();
   int _generation = 0;
   bool _disposed = false;
   bool _preparing = false;
   final _errors = StreamController<Object>.broadcast();
+  final _completions = StreamController<void>.broadcast();
   StreamSubscription<Object?>? _events;
+  StreamSubscription<void>? _completeEvents;
 
   @override
   Stream<Object> get playbackErrors => _errors.stream;
+
+  @override
+  Stream<void> get completions => _completions.stream;
 
   Future<void> _enqueue(Future<void> Function() action) {
     final operation = _tail.then((_) => action());
@@ -54,6 +66,10 @@ class BundledPronunciationBackend implements PronunciationBackend {
           if (!_preparing && !_disposed) _errors.add(error);
         },
       );
+      // Errors are already routed through _events; ignore them here.
+      _completeEvents ??= player.onPlayerComplete.listen((_) {
+        if (!_disposed) _completions.add(null);
+      }, onError: (Object _, StackTrace _) {});
       await player.stop();
       await player.setReleaseMode(ReleaseMode.stop);
       _preparing = true;
@@ -83,15 +99,18 @@ class BundledPronunciationBackend implements PronunciationBackend {
         await _player?.dispose();
       } finally {
         await _events?.cancel();
+        await _completeEvents?.cancel();
         _player = null;
         await _errors.close();
+        await _completions.close();
       }
     });
   }
 }
 
 class PronunciationAudioManager extends ChangeNotifier
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver
+    implements SpeechActivity {
   PronunciationAudioManager({
     PronunciationBackend? backend,
     AssetBundle? bundle,
@@ -100,6 +119,7 @@ class PronunciationAudioManager extends ChangeNotifier
     WidgetsBinding.instance.addObserver(this);
     _playbackErrors = _backend.playbackErrors.listen((exception) {
       if (_disposed) return;
+      _speaking = false;
       _report(
         exception,
         StackTrace.current,
@@ -108,11 +128,23 @@ class PronunciationAudioManager extends ChangeNotifier
       notifyListeners();
       stop();
     });
+    final backend = _backend;
+    if (backend is PronunciationPlaybackCompletion) {
+      _completions = (backend as PronunciationPlaybackCompletion).completions
+          .listen((_) => _speaking = false);
+    }
   }
 
   final PronunciationBackend _backend;
   final AssetBundle _bundle;
   late final StreamSubscription<Object> _playbackErrors;
+  StreamSubscription<void>? _completions;
+  bool _speaking = false;
+
+  /// True from a Listen tap until the clip ends, fails, or is stopped.
+  /// Reward effects never start while this is true.
+  @override
+  bool get isSpeaking => _speaking;
   PronunciationPack _pack = const PronunciationPack.empty();
   PronunciationPack get pack => _pack;
   bool loading = true;
@@ -176,13 +208,16 @@ class PronunciationAudioManager extends ChangeNotifier
     }
     try {
       error = null;
+      _speaking = true;
       notifyListeners();
       await _backend.play(clip.asset);
     } on FlutterError catch (exception, stack) {
+      _speaking = false;
       if (_disposed) return;
       _report(exception, stack, 'Audio could not play. Tap Listen to retry.');
       notifyListeners();
     } on Exception catch (exception, stack) {
+      _speaking = false;
       if (_disposed) return;
       _report(exception, stack, 'Audio could not play. Tap Listen to retry.');
       notifyListeners();
@@ -191,6 +226,7 @@ class PronunciationAudioManager extends ChangeNotifier
 
   void stop() {
     if (_disposed) return;
+    _speaking = false;
     unawaited(_stop());
   }
 
@@ -225,7 +261,10 @@ class PronunciationAudioManager extends ChangeNotifier
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _speaking = false;
     WidgetsBinding.instance.removeObserver(this);
+    final completions = _completions;
+    if (completions != null) unawaited(completions.cancel());
     unawaited(_disposeBackend());
     super.dispose();
   }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../data/content_wording_revisions.dart';
 import 'telugu_akshara.dart';
 
 enum PuzzleDirection { across, down }
@@ -22,24 +23,35 @@ class Puzzle {
   final List<PuzzleClue> acrossClues;
   final List<PuzzleClue> downClues;
 
-  String get progressSignature => jsonEncode([
+  String get progressSignature => _progressSignature(const {});
+
+  String _progressSignature(Map<String, ClueWording> earlier) => jsonEncode([
     id,
     level,
     rows,
-    for (final clues in [acrossClues, downClues])
-      clues
-          .map(
-            (clue) => [
-              clue.number,
-              clue.row,
-              clue.column,
-              clue.answer,
-              clue.clue,
-              clue.hint,
-            ],
-          )
-          .toList(),
+    for (final (direction, clues) in [
+      ('across', acrossClues),
+      ('down', downClues),
+    ])
+      clues.map((clue) {
+        final wording = earlier['$direction:${clue.number}'];
+        return [
+          clue.number,
+          clue.row,
+          clue.column,
+          clue.answer,
+          wording?.clue ?? clue.clue,
+          wording?.hint ?? clue.hint,
+        ];
+      }).toList(),
   ]);
+
+  // A board saved under earlier clue wording keeps its entered letters.
+  bool acceptsProgressSignature(Object? saved) {
+    if (saved == progressSignature) return true;
+    final earlier = puzzleClueWordingRevisions[id];
+    return earlier != null && saved == _progressSignature(earlier);
+  }
 
   factory Puzzle.fromJson(Map<String, dynamic> json) {
     final clues = json['clues'] as Map<String, dynamic>;

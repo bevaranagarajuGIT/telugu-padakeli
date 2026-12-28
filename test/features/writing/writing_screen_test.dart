@@ -216,7 +216,7 @@ void main() {
     expect(find.text('అక్షరం మీద వేలితో రాయండి.'), findsOneWidget);
     expect(
       find.text(
-        'సాధన కోసం ః గుర్తును అతో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
+        'సాధన కోసం ః గుర్తును ‘అ’తో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
       ),
       findsOneWidget,
     );
@@ -582,7 +582,11 @@ void main() {
       progress.saveSession('existing-kids-game', {'step': 2});
       await progress.flush();
       final before = store.value;
-      await _mount(tester, screen: const AppShell(), progress: progress);
+      await _mount(
+        tester,
+        screen: const AppShell(writingEnabled: false),
+        progress: progress,
+      );
       expect(find.byKey(const ValueKey('home-writing')), findsNothing);
       expect(find.byKey(const ValueKey('nav-writing')), findsNothing);
       expect(

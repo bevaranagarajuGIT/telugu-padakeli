@@ -186,14 +186,14 @@ class KidsQuestionService {
           KidsQuestion(
             prompt: 'వి_నం',
             answer: 'జ్ఞా',
-            hint: 'అధ్యయనం ద్వారా పొందే జ్ఞానం',
+            hint: 'చదువు, పరిశోధనల ద్వారా పొందే లోతైన అవగాహన',
             englishHint: 'Knowledge gained through study.',
             options: ['జ్ఞా', 'జా', 'క్షా', 'శా'],
           ),
           KidsQuestion(
             prompt: 'పరి_భ్రత',
             answer: 'శు',
-            hint: 'మనల్ని, మన పరిసరాలను శుభ్రంగా ఉంచడం',
+            hint: 'మనల్ని, మన పరిసరాలను మురికి లేకుండా ఉంచడం',
             englishHint: 'Keeping ourselves and our surroundings clean.',
             options: ['శు', 'సు', 'షు', 'చు'],
           ),
@@ -384,7 +384,7 @@ class KidsQuestionService {
           KidsQuestion(
             prompt: 'సమా_త్వం',
             answer: 'న',
-            hint: 'అందరికీ సమానమైన గౌరవం, హక్కులు ఉండడం',
+            hint: 'అందరికీ ఒకే గౌరవం, ఒకే హక్కులు ఉండడం',
             englishHint: 'Equal dignity and rights for everyone: equality.',
             options: ['న', 'ణ', 'మ', 'ర'],
           ),
@@ -413,7 +413,7 @@ class KidsQuestionService {
           KidsQuestion(
             prompt: 'సాంకే_కం',
             answer: 'తి',
-            hint: 'సాంకేతిక పరిజ్ఞానానికి సంబంధించినది',
+            hint: 'యంత్రాలు, కంప్యూటర్ల వంటి సాధనాలకు సంబంధించినది',
             englishHint: 'Something related to technology: technical.',
             options: ['తి', 'థి', 'ది', 'ధి'],
           ),

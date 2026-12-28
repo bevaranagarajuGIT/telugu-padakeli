@@ -130,7 +130,7 @@ const writingLetters = [
     'aṃ',
     _mark,
     note: 'The mark ం is shown with అ for practice; it is not another vowel.',
-    teluguNote: 'సాధన కోసం ం గుర్తును అతో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
+    teluguNote: 'సాధన కోసం ం గుర్తును ‘అ’తో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
   ),
   WritingLetter(
     'mark-visarga',
@@ -138,7 +138,7 @@ const writingLetters = [
     'aḥ',
     _mark,
     note: 'The mark ః is shown with అ for practice; it is not another vowel.',
-    teluguNote: 'సాధన కోసం ః గుర్తును అతో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
+    teluguNote: 'సాధన కోసం ః గుర్తును ‘అ’తో చూపిస్తున్నాం; ఇది అదనపు అచ్చు కాదు.',
   ),
 ];
 

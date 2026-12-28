@@ -244,7 +244,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
         ],
         const SizedBox(height: 20),
         const Text(
-          'ఏదీ స్వయంగా పంపబడదు.\n'
+          'మీ అనుమతి లేకుండా యాప్ ఏదీ పంపదు.\n'
           'Nothing uploads automatically. Share opens your device’s menu; '
           'choose the developer’s contact or the person helping you. '
           'This app has no support inbox. A temporary report file may remain '

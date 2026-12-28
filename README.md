@@ -31,12 +31,11 @@ Diagnostic failures never block gameplay or change learning/recovery data.
 
 ## Current features
 
-### Telugu Culture review
+### Telugu Culture
 
-`flutter run --dart-define=ENABLE_TELUGU_CULTURE=true` enables
-Home > Telugu Culture on the review branch. It is off by default and adds no
-bottom-navigation destination. Add `--dart-define=ENABLE_AKSHARA_WRITING=true`
-to review Writing alongside it.
+Home > Telugu Culture is enabled by default in debug and release builds. It has
+no separate bottom-navigation tab. To omit it from a build, pass
+`--dart-define=ENABLE_TELUGU_CULTURE=false` to `flutter run` or `flutter build`.
 
 The original, offline activity introduces seven weekdays, twelve named Telugu
 lunar months and six traditional seasons. Three separate category cards lead
@@ -62,12 +61,13 @@ review and native iOS review are still required before release. Festivals,
 tithis, the sixty-year cycle, quizzes and progress tracking are outside this
 first review.
 
-### Writing activity review
+### Writing practice
 
-`flutter run --dart-define=ENABLE_AKSHARA_WRITING=true` enables an isolated
-Home > Practice writing preview and a labelled Writing navigation destination.
-The flag is off by default; the existing Home,
-four navigation tabs, games, Resume and saved progress remain unchanged.
+Home > Practice writing and the Writing navigation tab are enabled by default
+in debug and release builds. To omit both entry points, pass
+`--dart-define=ENABLE_AKSHARA_WRITING=false` to `flutter run` or `flutter build`.
+The two feature flags are independent and do not change games, Resume or saved
+progress.
 
 Writing opens to separate Vowels, Consonants, Guninthalu and Marks categories.
 Vowels use small sets; consonants use families. A set opens directly to a
@@ -495,7 +495,14 @@ missing/malformed approved files with a visible Settings error. Settings'
 Retry recordings button retries a failed load without restarting the app.
 Approval metadata does not prove someone listened; an adult native speaker
 must review every final clip. Recording instructions and activation steps are in
-`assets/audio/pronunciation/RECORDING-GUIDE.txt`.
+`assets/audio/pronunciation/RECORDING-GUIDE.txt`. Check and stage supplied files
+with `dart run tool/pronunciation_recordings.dart validate --source <folder>`
+(or `import --source <folder>`). It writes a validation report and an
+Excel-ready UTF-8 checklist to `build/pronunciation_validation/`, checks WAV
+format, duration, silence, clipping, filenames and duplicates, and copies only
+technically valid files into empty pending slots. It never edits the manifest,
+approves a clip or overwrites an existing file, so imported files stay hidden
+until a person records review and permission in the manifest.
 
 Listen/Replay appears only for available reviewed items: the displayed letter in
 letter activities, and the complete word/answer **after a correct answer**.
@@ -507,9 +514,22 @@ disposing stop it. Returning/rebuilding does not replay it. Playback errors are
 visible and retryable; listening does not modify scores, stars or saved progress.
 No microphone, online TTS, cloud API or speech recognition is used.
 
-The existing engagement/reward backend remains silent; its saved preference still
-explicitly says no reward sounds are bundled. This pronunciation integration
-does not enable reward audio or claim that real native pronunciation is ready.
+Kids reward feedback uses four short original effects in
+`assets/audio/effects/` (correct, retry, completion, reward). They are
+deterministic sine-tone syntheses produced by
+`dart run tool/generate_effect_sounds.dart`; no samples, recordings, melodies or
+third-party sounds are used, and a test checks that the generator reproduces the
+bundled bytes exactly. Sound stays **off by default**. The app verifies all four
+WAVs off the UI path before it offers effects; a missing or corrupt file falls
+back to silence with a reported error. One lazily created player is reused,
+requests no Android audio focus, and never changes system volume. Repeats of the
+same cue within 300 ms collapse into one, a completion/reward cue is not cut off
+by a lower-priority cue, and pronunciation always wins: starting a Listen clip
+stops any effect, and no effect starts while speech plays. Leaving a route or
+tab, backgrounding and interruptions stop effects; resuming never replays them.
+Playback failures never affect gameplay, scoring or saved progress. Settings
+offers a four-cue preview while sound is on. Automated tests keep the silent
+backend unless they inject one.
 
 Pilot preparation was checked with clean Flutter analysis, all 481 tests,
 Android debug/release builds and a web build. The 34 new tests include synthetic

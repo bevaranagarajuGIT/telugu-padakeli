@@ -98,7 +98,7 @@ class _AppLaunchGateState extends State<AppLaunchGate> {
       debugPrint('Onboarding completion could not be saved: $error\n$stack');
       if (mounted) {
         setState(() {
-          _saveError = 'మీ ఎంపికను దాచలేకపోయాము. మళ్లీ ప్రయత్నించండి.';
+          _saveError = 'మీ ఎంపికను భద్రపరచలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
         });
       }
     } finally {

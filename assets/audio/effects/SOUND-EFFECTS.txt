@@ -1,0 +1,26 @@
+TELUGU PADAKELI - ORIGINAL REWARD SOUND EFFECTS
+
+These four files are original works created for this app by deterministic
+additive sine synthesis in tool/effect_synthesis.dart. Regenerate them with:
+
+    dart run tool/generate_effect_sounds.dart
+
+No samples, recordings, voice, musical melodies, sound libraries or
+third-party/downloaded sound effects were used. test/audio_phase2_test.dart
+checks that the generator reproduces these bytes exactly.
+
+Format: RIFF/WAVE, uncompressed signed 16-bit PCM, mono, 44.1 kHz.
+Level: every file is normalized to about -22 dBFS RMS with a -6 dBFS peak
+ceiling, plus a 2 ms fade-in and 30 ms fade-out so there are no clicks.
+
+correct.wav     340 ms  Rising two-tone sine chime (G5 then D6, 85 ms apart),
+                        soft bell overtones, ~90 ms exponential decay.
+retry.wav       240 ms  One soft sine tone gliding 392 -> 330 Hz with an 18 ms
+                        attack. Neutral and gentle; no buzzer harmonics.
+completion.wav  900 ms  Four-note C-major bell arpeggio (C5 E5 G5 C6, 110 ms
+                        apart) over a quiet held triad.
+reward.wav      560 ms  Nine fixed-seed pseudo-random 1.8-3.6 kHz sine pings
+                        over a soft E6 shimmer ("sparkle").
+
+These are Kids feedback effects only. They are not Telugu pronunciation and
+must never be used as pronunciation stand-ins.

@@ -228,7 +228,11 @@ void main() {
       progress.saveSession('existing-kids-game', {'step': 2});
       await progress.flush();
       final before = store.value;
-      await mount(tester, screen: const AppShell(), progress: progress);
+      await mount(
+        tester,
+        screen: const AppShell(cultureEnabled: false),
+        progress: progress,
+      );
       expect(find.byKey(const ValueKey('home-culture')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await mount(

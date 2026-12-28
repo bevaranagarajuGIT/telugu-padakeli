@@ -420,7 +420,7 @@ void main() {
           find.byWidgetPredicate(
             (widget) =>
                 widget is Semantics &&
-                (widget.properties.label?.contains('Correct word') ?? false),
+                (widget.properties.label?.contains('correct word') ?? false),
           ),
           findsNWidgets(2),
         );
@@ -1387,7 +1387,9 @@ void main() {
               );
               expect(
                 find.bySemanticsLabel(
-                  RegExp('వరుస ${row + 1}, నిలువు ${column + 1}'),
+                  RegExp(
+                    '^అడ్డ వరుస ${row + 1}, నిలువు వరుస ${column + 1}( /|,)',
+                  ),
                 ),
                 findsNothing,
               );
@@ -1516,6 +1518,13 @@ void main() {
           if (index + 1 < puzzles.length) {
             expect(
               find.byKey(ValueKey('classic-puzzle-${puzzle.id}')),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(const ValueKey('classic-next-puzzle')),
+                matching: find.text('తరువాతి పదకేళి'),
+              ),
               findsOneWidget,
             );
             await _tap(

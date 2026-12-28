@@ -54,6 +54,7 @@ class _CultureScreenState extends State<CultureScreen> {
     final dark = theme.brightness == Brightness.dark;
     final topic = _topic;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final showNameFirst = largeText && MediaQuery.sizeOf(context).height < 650;
     return PopScope<Object?>(
       canPop: topic == null && widget.onClose == null,
       onPopInvokedWithResult: (didPop, _) {
@@ -108,23 +109,25 @@ class _CultureScreenState extends State<CultureScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        topic?.telugu ?? 'మన సంస్కృతి',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      if (topic == null || !showNameFirst) ...[
+                        Text(
+                          topic?.telugu ?? 'మన సంస్కృతి',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
+                        const SizedBox(height: 4),
                         topic == null
-                            ? _label(
-                                'మన కాలాన్ని తెలుగులో తెలుసుకుందాం',
-                                'A little Telugu, every day',
+                            ? Text(
+                                _label(
+                                  'మన కాలాన్ని తెలుగులో తెలుసుకుందాం',
+                                  'A little Telugu, every day',
+                                ),
+                                style: theme.textTheme.titleMedium,
                               )
-                            : _label(topic.hintTe, topic.english),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 20),
+                            : _topicDescription(topic),
+                        const SizedBox(height: 20),
+                      ],
                       if (topic == null) ...[
                         _intro(largeText),
                         const SizedBox(height: 24),
@@ -140,7 +143,7 @@ class _CultureScreenState extends State<CultureScreen> {
                           style: theme.textTheme.bodyMedium,
                         ),
                       ] else ...[
-                        _lesson(topic, largeText),
+                        _lesson(topic, largeText, showNameFirst: showNameFirst),
                         const SizedBox(height: 24),
                         Text(
                           _label('మరొకటి ఎంచుకోండి', 'Jump to a name'),
@@ -260,39 +263,53 @@ class _CultureScreenState extends State<CultureScreen> {
     );
   }
 
-  Widget _lesson(CultureTopic topic, bool largeText) {
+  Widget _topicDescription(CultureTopic topic) => Text(
+    _label(topic.hintTe, topic.english),
+    style: Theme.of(context).textTheme.titleMedium,
+  );
+
+  Widget _lesson(
+    CultureTopic topic,
+    bool largeText, {
+    required bool showNameFirst,
+  }) {
     final theme = Theme.of(context);
     final entry = topic.entries[_index];
     final season = topic == CultureTopic.months
         ? cultureSeasons[_index ~/ 2]
         : null;
+    final contextWidgets = [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          _label(
+            '${_index + 1} / ${topic.entries.length}',
+            '${_index + 1} of ${topic.entries.length}',
+          ),
+          style: theme.textTheme.titleSmall,
+        ),
+      ),
+      Center(
+        child: SizedBox(
+          height: largeText ? 88 : 116,
+          child: CultureArtwork(topic: topic),
+        ),
+      ),
+    ];
     return Material(
       color: theme.brightness == Brightness.dark
           ? theme.colorScheme.surface
           : Colors.white,
       borderRadius: BorderRadius.circular(24),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: showNameFirst
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 16)
+            : const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _label(
-                  '${_index + 1} / ${topic.entries.length}',
-                  '${_index + 1} of ${topic.entries.length}',
-                ),
-                style: theme.textTheme.titleSmall,
-              ),
-            ),
-            Center(
-              child: SizedBox(
-                height: largeText ? 88 : 116,
-                child: CultureArtwork(topic: topic),
-              ),
-            ),
-            const SizedBox(height: 12),
+            if (!showNameFirst) ...contextWidgets,
+            if (!showNameFirst) const SizedBox(height: 12),
             Semantics(
               liveRegion: true,
               child: Text(
@@ -318,6 +335,17 @@ class _CultureScreenState extends State<CultureScreen> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge,
               ),
+            ],
+            if (showNameFirst) ...[
+              const SizedBox(height: 12),
+              ...contextWidgets,
+              Text(
+                topic.telugu,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              _topicDescription(topic),
             ],
             const SizedBox(height: 20),
             const Divider(height: 1),

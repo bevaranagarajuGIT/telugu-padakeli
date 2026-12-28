@@ -458,8 +458,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('nav-home')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('home-resume')));
-    await tester.tap(find.byKey(const ValueKey('home-resume')));
+    final resume = find.byKey(const ValueKey('home-resume'));
+    await tester.ensureVisible(resume);
+    await tester.pumpAndSettle();
+    expect(resume.hitTestable(), findsOneWidget);
+    await tester.tap(resume);
     await tester.pumpAndSettle();
 
     expect(

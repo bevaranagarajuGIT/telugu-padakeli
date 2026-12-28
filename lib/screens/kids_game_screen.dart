@@ -7,6 +7,7 @@ import '../services/diagnostics.dart';
 
 import '../app/theme/app_colors.dart';
 import '../core/learning_progress.dart';
+import '../data/content_wording_revisions.dart';
 import '../models/kids_question.dart';
 import '../models/telugu_akshara.dart';
 import '../services/kids_answer_order.dart';
@@ -52,7 +53,9 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
   bool _freshCompletion = false;
   String get _questionId =>
       'practice:${_currentLevel.name}:${_currentQuestion.prompt}';
-  String get _signature => contentSignature([
+  String get _signature => _signatureWith(const {});
+
+  String _signatureWith(Map<String, String> earlierHints) => contentSignature([
     for (final level in _levels)
       [
         level.name,
@@ -61,11 +64,15 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
             question.prompt,
             question.answer,
             question.options,
-            question.hint,
+            earlierHints[question.prompt] ?? question.hint,
             question.englishHint,
           ],
       ],
   ]);
+
+  // A practice session saved under earlier hint wording keeps its place.
+  bool _acceptsSignature(Object? saved) =>
+      saved == _signature || saved == _signatureWith(practiceHintRevisions);
 
   @override
   void didChangeDependencies() {
@@ -84,7 +91,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
       if (seed is int && seed >= 0 && seed <= 0x7fffffff) {
         _answerOrderSeed = seed;
       }
-      if (saved['signature'] == _signature) {
+      if (_acceptsSignature(saved['signature'])) {
         final level = _levels.indexWhere((item) => item.name == saved['level']);
         if (level >= 0) {
           _levelIndex = level;
@@ -703,7 +710,7 @@ class _KidsGameScreenState extends State<KidsGameScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KidsLearningText(
-          'తప్పిన అక్షరాన్ని ఎంచుకోండి',
+          'ఖాళీలో సరిపోయే అక్షరాన్ని ఎంచుకోండి',
           english: 'Choose the missing letter.',
           center: true,
           style: theme.textTheme.titleMedium?.copyWith(

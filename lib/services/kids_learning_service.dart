@@ -19,7 +19,7 @@ class KidsLearningService {
           for (var i = 0; i < legacy[level].questions.length; i++)
             KidsLearningQuestion(
               id: 'completion-$level-$i',
-              prompt: 'తప్పిన అక్షరాన్ని ఎంచుకోండి',
+              prompt: 'ఖాళీలో సరిపోయే అక్షరాన్ని ఎంచుకోండి',
               englishPrompt: 'Choose the missing letter.',
               display: legacy[level].questions[i].prompt,
               answer: legacy[level].questions[i].answer,
@@ -80,8 +80,10 @@ class KidsLearningService {
           ? '$display అనే పదానికి వ్యతిరేక పదం $answer.'
           : '$display, $answer దగ్గర అర్థాలు కలిగిన పదాలు.',
       englishExplanation: opposite
-          ? '$englishAnswer is the opposite of $englishDisplay.'
-          : '$englishDisplay and $englishAnswer have similar meanings.',
+          ? '${_sentenceCase(englishAnswer)} is the opposite of $englishDisplay.'
+          : englishDisplay == englishAnswer
+          ? '$display and $answer both mean $englishDisplay.'
+          : '${_sentenceCase(englishDisplay)} and $englishAnswer have similar meanings.',
       difficulty: difficulty,
     );
 
@@ -587,11 +589,19 @@ class KidsLearningService {
             KidsChoice('నిప్పు', 'Fire'),
             KidsChoice('గాలి', 'Air'),
           ], difficulty: 4),
-          meaning('meaning-earth', 'భూమి', 'పృథ్వి', 'earth', 'earth', const [
-            KidsChoice('ఆకాశం', 'Sky'),
-            KidsChoice('పృథ్వి', 'Earth'),
-            KidsChoice('సముద్రం', 'Sea'),
-          ], difficulty: 4),
+          meaning(
+            'meaning-earth',
+            'భూమి',
+            'పృథ్వి',
+            'the Earth',
+            'the Earth',
+            const [
+              KidsChoice('ఆకాశం', 'Sky'),
+              KidsChoice('పృథ్వి', 'Earth'),
+              KidsChoice('సముద్రం', 'Sea'),
+            ],
+            difficulty: 4,
+          ),
           meaning(
             'meaning-friend',
             'మిత్రుడు',
@@ -663,7 +673,7 @@ class KidsLearningService {
             (
               'jackal',
               'నక్క',
-              'అడవిలో ఉండే నక్క పేరు నిర్మించండి',
+              'రాత్రి ఊళలు వేసే, కథల్లో జిత్తులమారిగా కనిపించే అడవి జంతువు పేరు నిర్మించండి',
               'Build the word for jackal.',
             ),
             (
@@ -763,4 +773,7 @@ class KidsLearningService {
       }
     }
   }
+
+  static String _sentenceCase(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 }

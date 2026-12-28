@@ -96,7 +96,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
       _answers.clear();
       for (final riddle in riddles) {
         final record = savedMap(answers[riddle.id]);
-        final matches = record['signature'] == riddle.signature;
+        final matches = riddle.acceptsSignature(record['signature']);
         final tried = record['tried'];
         _answers[riddle.id] = {
           'signature': riddle.signature,

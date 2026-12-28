@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../data/content_wording_revisions.dart';
 import 'telugu_akshara.dart';
 
 enum LearningCategory {
@@ -56,19 +57,45 @@ class KidsLearningQuestion {
   // A future player must use a reviewed bundled recording, never online speech.
   final String? audioAsset;
 
-  String get progressSignature => jsonEncode([
-    id,
-    prompt,
-    englishPrompt,
-    answer,
-    explanation,
-    englishExplanation,
-    display,
-    completedWord,
-    imageAsset,
-    tiles,
-    choices.map((choice) => [choice.telugu, choice.english]).toList(),
-  ]);
+  String get progressSignature =>
+      _progressSignature(prompt, englishExplanation);
+
+  String _progressSignature(String prompt, String englishExplanation) =>
+      jsonEncode([
+        id,
+        prompt,
+        englishPrompt,
+        answer,
+        explanation,
+        englishExplanation,
+        display,
+        completedWord,
+        imageAsset,
+        tiles,
+        choices.map((choice) => [choice.telugu, choice.english]).toList(),
+      ]);
+
+  // Answers saved for earlier wording of this same question remain valid,
+  // including saves that predate several separate wording revisions.
+  bool acceptsProgressSignature(Object? saved) {
+    if (saved == progressSignature) return true;
+    final earlier = kidsQuestionWordingRevisions[id];
+    final prompts = {
+      prompt,
+      if (earlier?.prompt != null) earlier!.prompt!,
+      ...?kidsSharedPromptRevisions[prompt],
+    };
+    final explanations = {
+      englishExplanation,
+      if (earlier?.englishExplanation != null) earlier!.englishExplanation!,
+    };
+    for (final prompt in prompts) {
+      for (final explanation in explanations) {
+        if (saved == _progressSignature(prompt, explanation)) return true;
+      }
+    }
+    return false;
+  }
 
   void validate(KidsActivityType type) {
     if (id.trim().isEmpty ||

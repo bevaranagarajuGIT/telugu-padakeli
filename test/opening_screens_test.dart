@@ -294,7 +294,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('onboarding-start')));
     await tester.pumpAndSettle();
     expect(
-      find.text('మీ ఎంపికను దాచలేకపోయాము. మళ్లీ ప్రయత్నించండి.'),
+      find.text('మీ ఎంపికను భద్రపరచలేకపోయాం. మళ్లీ ప్రయత్నించండి.'),
       findsOneWidget,
     );
     expect(store.completed, isFalse);
@@ -460,7 +460,7 @@ void main() {
               expect(scene.height, lessThanOrEqualTo(height * 0.55));
               final description = tester.getRect(
                 find.text(
-                  'పదకేళి ఆడుతూ తెలుగు పద సంపదను పెంపొందించుకోండి, పిల్లలతో సరదాగా కుటుంబం మొత్తం ఆనందించండి.',
+                  'పదకేళి ఆడుతూ తెలుగు పదసంపదను పెంచుకోండి. పిల్లలతో కలిసి కుటుంబమంతా సరదాగా ఆడండి.',
                 ),
               );
               expect(

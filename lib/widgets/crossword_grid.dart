@@ -237,10 +237,15 @@ class _CrosswordGridState extends State<CrosswordGrid> {
                         button: true,
                         enabled: enabled,
                         selected: isSelected,
-                        label:
-                            'వరుస ${row + 1}, నిలువు ${column + 1}${clueNumber == null ? '' : ', సూచన $clueNumber'}${incorrect ? ', తప్పు అక్షరం' : ''}${correct ? ', సరైన పదం / Correct word' : ''}',
+                        label: _cellLabel(
+                          row,
+                          column,
+                          clueNumber,
+                          incorrect: incorrect,
+                          correct: correct,
+                        ),
                         value: controllers[row][column].text.isEmpty
-                            ? 'ఖాళీ'
+                            ? 'ఖాళీ / Empty'
                             : controllers[row][column].text,
                         onTap: enabled ? () => onCellSelected(index) : null,
                         child: ExcludeSemantics(
@@ -311,6 +316,30 @@ class _CrosswordGridState extends State<CrosswordGrid> {
       },
     );
   }
+}
+
+// Screen-reader label for a playable cell. It names the position, any clue
+// that starts here and the checked state, never the expected letter.
+String _cellLabel(
+  int row,
+  int column,
+  int? clueNumber, {
+  required bool incorrect,
+  required bool correct,
+}) {
+  final telugu = [
+    'అడ్డ వరుస ${row + 1}, నిలువు వరుస ${column + 1}',
+    if (clueNumber != null) 'పదం $clueNumber మొదలు',
+    if (incorrect) 'తప్పు అక్షరం',
+    if (correct) 'సరైన పదం',
+  ];
+  final english = [
+    'Row ${row + 1}, column ${column + 1}',
+    if (clueNumber != null) 'start of clue $clueNumber',
+    if (incorrect) 'incorrect letter',
+    if (correct) 'correct word',
+  ];
+  return '${telugu.join(', ')} / ${english.join(', ')}';
 }
 
 class AksharaPalette extends StatelessWidget {

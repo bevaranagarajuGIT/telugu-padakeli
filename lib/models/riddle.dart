@@ -1,4 +1,5 @@
 import '../core/learning_progress.dart';
+import '../data/content_wording_revisions.dart';
 
 enum RiddleLevel {
   spark(
@@ -150,7 +151,8 @@ class RiddleProgress {
 
   bool isSolved(Riddle riddle) {
     final record = savedMap(_answers[riddle.id]);
-    return record['signature'] == riddle.signature && record['solved'] == true;
+    return riddle.acceptsSignature(record['signature']) &&
+        record['solved'] == true;
   }
 
   int get solvedCount => riddles.where(isSolved).length;
@@ -188,8 +190,18 @@ class Riddle {
   final RiddleLevel level;
 
   // Level placement must not invalidate previously saved answer signatures.
-  String get signature =>
+  String get signature => _signature(question, hint);
+
+  String _signature(String question, String hint) =>
       contentSignature([id, question, answer, choices, hint, explanation]);
+
+  // Saved answers for earlier wording of this same riddle remain valid.
+  bool acceptsSignature(Object? saved) {
+    if (saved == signature) return true;
+    final earlier = riddleWordingRevisions[id];
+    return earlier != null &&
+        saved == _signature(earlier.question ?? question, earlier.hint ?? hint);
+  }
 
   factory Riddle.fromJson(Map<String, dynamic> json) {
     String text(String key) {

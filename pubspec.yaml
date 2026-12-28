@@ -44,6 +44,7 @@ flutter:
     - assets/artwork/opening/
     - assets/data/
     - assets/audio/pronunciation/
+    - assets/audio/effects/
     - assets/fonts/OFL.txt
     - assets/fonts/Roboto-LICENSE.txt
   fonts:

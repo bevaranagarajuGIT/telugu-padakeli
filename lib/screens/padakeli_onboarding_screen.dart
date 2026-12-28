@@ -125,7 +125,7 @@ class PadakeliOnboardingScreen extends StatelessWidget {
                                     const OpeningGoldAccent(flower: true),
                                     const SizedBox(height: 4),
                                     PremiumTeluguText(
-                                      'పదకేళి ఆడుతూ తెలుగు పద సంపదను పెంపొందించుకోండి, పిల్లలతో సరదాగా కుటుంబం మొత్తం ఆనందించండి.',
+                                      'పదకేళి ఆడుతూ తెలుగు పదసంపదను పెంచుకోండి. పిల్లలతో కలిసి కుటుంబమంతా సరదాగా ఆడండి.',
                                       textAlign: TextAlign.center,
                                       style: Theme.of(context)
                                           .textTheme
