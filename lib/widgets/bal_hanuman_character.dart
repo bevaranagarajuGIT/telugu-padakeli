@@ -2,6 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+/// [celebrate] is the 3.5 s level-completion timeline; [wave] and [clap] are
+/// short correct-answer reactions that fit the 900 ms answer popup.
+enum BalHanumanGesture { celebrate, wave, clap }
+
 @immutable
 class BalHanumanPose {
   const BalHanumanPose({
@@ -13,7 +17,51 @@ class BalHanumanPose {
     required this.gadaTilt,
     required this.tailSwing,
     required this.eyeOpen,
+    this.clapping = false,
+    this.clapGap = 1,
   });
+
+  factory BalHanumanPose.answer(double progress, BalHanumanGesture gesture) {
+    if (gesture == BalHanumanGesture.celebrate) {
+      return BalHanumanPose.at(progress);
+    }
+    final t = progress.clamp(0.0, 1.0);
+    final entrance = Curves.easeOutBack.transform((t / 0.2).clamp(0.0, 1.0));
+    final sway = math.sin(t * math.pi * 2);
+    if (gesture == BalHanumanGesture.wave) {
+      final wave = ((t - 0.3) / 0.55).clamp(0.0, 1.0);
+      final blink = ((t - 0.55) / 0.1).clamp(0.0, 1.0);
+      return BalHanumanPose(
+        scale: 0.88 + 0.12 * entrance,
+        rise: 24 * (1 - entrance),
+        headTilt: 0.05 * sway,
+        armRaise:
+            1.9 *
+            Curves.easeInOutCubic.transform(
+              ((t - 0.08) / 0.22).clamp(0.0, 1.0),
+            ),
+        handWave: 0.2 * math.sin(wave * math.pi * 6),
+        gadaTilt: -0.08 * sway,
+        tailSwing: 0.12 * math.sin(t * math.pi * 3),
+        eyeOpen: 1 - 0.9 * math.sin(blink * math.pi),
+      );
+    }
+    // Three claps between 25% and 85% of the timeline; hands open at the ends.
+    final claps = ((t - 0.25) / 0.6).clamp(0.0, 1.0);
+    final gap = 0.5 + 0.5 * math.cos(claps * math.pi * 6);
+    return BalHanumanPose(
+      scale: 0.88 + 0.12 * entrance,
+      rise: 24 * (1 - entrance) + 3 * (1 - gap),
+      headTilt: 0.04 * sway,
+      armRaise: 0,
+      handWave: 0,
+      gadaTilt: 0.06 * sway,
+      tailSwing: 0.12 * math.sin(t * math.pi * 3),
+      eyeOpen: 1 - 0.35 * (1 - gap),
+      clapping: true,
+      clapGap: gap,
+    );
+  }
 
   factory BalHanumanPose.at(double progress) {
     final seconds = progress.clamp(0.0, 1.0) * 3.5;
@@ -48,10 +96,17 @@ class BalHanumanPose {
   final double gadaTilt;
   final double tailSwing;
   final double eyeOpen;
+
+  /// Both hands meet in front of the chest instead of waving and holding.
+  final bool clapping;
+
+  /// 1 = palms apart, 0 = palms touching. Only used while [clapping].
+  final double clapGap;
 }
 
-/// Original vector geometry; each articulated part has its own canvas pivot.
-/// The parent owns the finite timeline and all lifecycle/reduced-motion gates.
+/// Owner-approved rendered artwork (see assets/artwork/kids/ATTRIBUTION.txt).
+/// The existing [BalHanumanPose] timeline drives pop-in, sway and bounce
+/// transforms; the parent owns the finite timeline and reduced-motion gates.
 class BalHanumanCharacter extends StatelessWidget {
   const BalHanumanCharacter({required this.progress, super.key});
 
@@ -64,10 +119,13 @@ class BalHanumanCharacter extends StatelessWidget {
     child: ExcludeSemantics(
       child: IgnorePointer(
         child: RepaintBoundary(
-          child: CustomPaint(
-            key: const ValueKey('bal-hanuman-character'),
-            painter: BalHanumanPainter(progress),
-            size: const Size(280, 320),
+          child: SizedBox(
+            width: 280,
+            height: 320,
+            child: BalHanumanArtwork(
+              key: const ValueKey('bal-hanuman-character'),
+              progress: progress,
+            ),
           ),
         ),
       ),
@@ -75,11 +133,77 @@ class BalHanumanCharacter extends StatelessWidget {
   );
 }
 
-class BalHanumanPainter extends CustomPainter {
-  BalHanumanPainter(this.progress) : super(repaint: progress);
+class BalHanumanArtwork extends StatelessWidget {
+  const BalHanumanArtwork({
+    required this.progress,
+    this.gesture = BalHanumanGesture.celebrate,
+    super.key,
+  });
 
   final Animation<double> progress;
-  BalHanumanPose get pose => BalHanumanPose.at(progress.value);
+  final BalHanumanGesture gesture;
+
+  BalHanumanPose get pose => BalHanumanPose.answer(progress.value, gesture);
+
+  static String assetFor(BalHanumanGesture gesture) =>
+      'assets/artwork/kids/bala-hanuman-${gesture.name}.webp';
+
+  /// Decodes every pose ahead of the short answer popup so its first frame
+  /// is not blank.
+  static void precache(BuildContext context) {
+    for (final gesture in BalHanumanGesture.values) {
+      precacheImage(AssetImage(assetFor(gesture)), context, onError: (_, _) {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: progress,
+    child: Image.asset(
+      assetFor(gesture),
+      fit: BoxFit.contain,
+      alignment: Alignment.bottomCenter,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) =>
+          CustomPaint(painter: BalHanumanPainter(progress, gesture: gesture)),
+    ),
+    builder: (context, child) {
+      final p = pose;
+      final hop = switch (gesture) {
+        // Two small hops while the original timeline waves.
+        BalHanumanGesture.celebrate =>
+          10 * (p.armRaise / 1.9) + 40 * p.handWave.abs(),
+        BalHanumanGesture.wave => 12 * p.handWave.abs(),
+        BalHanumanGesture.clap => 0.0,
+      };
+      final squash = p.clapping ? 0.035 * (1 - p.clapGap) : 0.0;
+      return Transform.translate(
+        offset: Offset(0, p.rise - hop),
+        child: Transform.rotate(
+          alignment: Alignment.bottomCenter,
+          angle: p.headTilt + 0.15 * p.handWave,
+          child: Transform.scale(
+            alignment: Alignment.bottomCenter,
+            scaleX: p.scale * (1 + squash),
+            scaleY: p.scale * (1 - squash),
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Original vector geometry, kept as the fallback if the artwork fails to load.
+class BalHanumanPainter extends CustomPainter {
+  BalHanumanPainter(this.progress, {this.gesture = BalHanumanGesture.celebrate})
+    : super(repaint: progress);
+
+  final Animation<double> progress;
+  final BalHanumanGesture gesture;
+  BalHanumanPose get pose => BalHanumanPose.answer(progress.value, gesture);
 
   static const _skin = Color(0xFFE9A765);
   static const _light = Color(0xFFFFDBAA);
@@ -148,10 +272,67 @@ class BalHanumanPainter extends CustomPainter {
     _feet(canvas);
     _gada(canvas, p);
     _body(canvas);
-    _raisedArm(canvas, p);
-    _holdingHand(canvas);
+    if (p.clapping) {
+      _clappingArms(canvas, p);
+    } else {
+      _raisedArm(canvas, p);
+      _holdingHand(canvas);
+    }
     _pivot(canvas, const Offset(139, 146), p.headTilt, () => _head(canvas, p));
+    if (p.clapping) _clapSparks(canvas, p);
     canvas.restore();
+  }
+
+  /// Arms swing out from both shoulders so the elbows read clearly outside
+  /// the torso, then palms meet below the chin; the gada rests against the
+  /// right arm.
+  void _clappingArms(Canvas canvas, BalHanumanPose p) {
+    final gap = 1 + 18 * p.clapGap.clamp(0.0, 1.0);
+    for (final side in [-1.0, 1.0]) {
+      final shoulder = side < 0
+          ? const Offset(103, 158)
+          : const Offset(175, 156);
+      final wrist = Offset(139 + side * (gap + 11), 190);
+      final arm = Path()
+        ..moveTo(shoulder.dx, shoulder.dy)
+        ..quadraticBezierTo(shoulder.dx + side * 34, 214, wrist.dx, wrist.dy);
+      canvas.drawPath(arm, _stroke(_shade, 19));
+      canvas.drawPath(arm, _stroke(_skin, 15));
+      final cuff = wrist.dx + side * 8;
+      canvas.drawLine(
+        Offset(cuff, 186),
+        Offset(cuff + side * 3, 200),
+        _stroke(_gold, 5),
+      );
+      final palm = Rect.fromCenter(
+        center: Offset(139 + side * (gap + 4), 180),
+        width: 18,
+        height: 32,
+      );
+      canvas.drawOval(palm, _gradient(palm, [_light, _skin]));
+      canvas.drawOval(palm, _stroke(_shade, 1.4));
+      canvas.drawLine(
+        Offset(palm.center.dx - side * 2, palm.top + 8),
+        Offset(palm.center.dx - side * 2, palm.top + 17),
+        _stroke(_shade.withValues(alpha: 0.6), 1.2),
+      );
+    }
+  }
+
+  void _clapSparks(Canvas canvas, BalHanumanPose p) {
+    if (p.clapGap >= 0.3) return;
+    final strength = 1 - p.clapGap / 0.3;
+    final outline = _stroke(_orangeShade.withValues(alpha: strength), 6);
+    final spark = _stroke(_goldLight.withValues(alpha: strength), 3.5);
+    const centre = Offset(139, 180);
+    for (final degrees in [-200.0, -168.0, -140.0, -40.0, -12.0, 20.0]) {
+      final angle = degrees * math.pi / 180;
+      final direction = Offset(math.cos(angle), math.sin(angle));
+      final from = centre + direction * 28;
+      final to = centre + direction * 42;
+      canvas.drawLine(from, to, outline);
+      canvas.drawLine(from, to, spark);
+    }
   }
 
   void _feet(Canvas canvas) {
@@ -431,5 +612,5 @@ class BalHanumanPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BalHanumanPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress || oldDelegate.gesture != gesture;
 }

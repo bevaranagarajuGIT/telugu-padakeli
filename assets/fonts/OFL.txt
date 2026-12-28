@@ -1,3 +1,4 @@
+Copyright 2019-2022 Google LLC. All Rights Reserved. (as embedded in the bundled Noto Sans Telugu 2.001 font files)
 Copyright 2018 The Noto Project Authors (github.com/googlei18n/noto-fonts)
 
 This Font Software is licensed under the SIL Open Font License,

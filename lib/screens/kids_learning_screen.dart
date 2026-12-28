@@ -175,13 +175,21 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
             overflow: TextOverflow.ellipsis,
           ),
           leading: IconButton(
-            tooltip: 'హోమ్‌కు వెళ్లు / Back to Home',
+            tooltip: KidsLearningText.label(
+              context,
+              'హోమ్‌కు వెళ్లు',
+              'Back to Home',
+            ),
             onPressed: widget.onBack,
             icon: const Icon(Icons.arrow_back_rounded),
           ),
           actions: [
             IconButton(
-              tooltip: 'సెట్టింగ్స్ / Settings',
+              tooltip: KidsLearningText.label(
+                context,
+                'సెట్టింగ్స్',
+                'Settings',
+              ),
               icon: const Icon(Icons.settings_outlined),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
@@ -207,6 +215,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                       TextButton(
                         onPressed: () => setState(_load),
                         child: const KidsLearningText.control(
+                          followsHelper: true,
                           'మళ్లీ ప్రయత్నించు',
                           english: 'Try again',
                           center: true,
@@ -219,6 +228,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                       key: const ValueKey('kids-legacy'),
                       icon: const Icon(Icons.menu_book_rounded),
                       label: const KidsLearningText.control(
+                        followsHelper: true,
                         'మునుపటి అక్షరాభ్యాసం',
                         english: 'Original seven-level practice',
                       ),
@@ -332,8 +342,11 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                           ),
                           const SizedBox(height: 4),
                           Semantics(
-                            label:
-                                'మొత్తం ${_learning.stars} నక్షత్రాలు / ${_learning.stars} stars',
+                            label: KidsLearningText.label(
+                              context,
+                              'మొత్తం ${_learning.stars} నక్షత్రాలు',
+                              '${_learning.stars} stars',
+                            ),
                             excludeSemantics: true,
                             child: Wrap(
                               spacing: 4,
@@ -387,6 +400,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: KidsLearningText.control(
+                                followsHelper: true,
                                 activity.title,
                                 english: activity.englishTitle,
                                 style: Theme.of(context).textTheme.titleMedium
@@ -402,8 +416,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                           excludeSemantics: true,
                           onTap: openActivity,
                           label:
-                              '$action / $englishAction: ${activity.title} / '
-                              '${activity.englishTitle}. '
+                              '${KidsLearningText.label(context, '$action: ${activity.title}', '$englishAction: ${activity.englishTitle}')}. '
                               '${session.score} / ${activity.questions.length} ప్రశ్నలు',
                           child: FilledButton(
                             onPressed: openActivity,
@@ -430,6 +443,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: KidsLearningText.control(
+                                    followsHelper: true,
                                     action,
                                     english: englishAction,
                                     center: true,
@@ -452,6 +466,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: KidsLearningText.control(
+                    followsHelper: true,
                     'ఆటల దారి',
                     english: 'Adventure trail',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -495,12 +510,17 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
   }) {
     final completed = _learning.completed(activity.id);
     final session = _learning.sessionFor(activity);
+    final completedText = KidsLearningText.label(
+      context,
+      'పూర్తయింది',
+      'Completed',
+    );
     final subtitle = completed
-        ? 'పూర్తయింది / Completed'
+        ? completedText
         : '${session.score} / ${activity.questions.length} ప్రశ్నలు';
     final label =
-        'రౌండ్ $round: ${activity.title} / Round $round: '
-        '${activity.englishTitle} · $subtitle';
+        '${KidsLearningText.label(context, 'రౌండ్ $round: ${activity.title}', 'Round $round: ${activity.englishTitle}')}'
+        ' · $subtitle';
     void open() => _open(activity);
     final active = featured && !completed;
     return Semantics(
@@ -578,6 +598,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           KidsLearningText.control(
+                            followsHelper: true,
                             activity.title,
                             english: activity.englishTitle,
                             style: TextStyle(
@@ -587,6 +608,7 @@ class _KidsLearningScreenState extends State<KidsLearningScreen> {
                           ),
                           if (completed)
                             KidsLearningText.control(
+                              followsHelper: true,
                               'మళ్లీ ఆడుదాం',
                               english: 'Play again',
                               style: Theme.of(
@@ -719,6 +741,7 @@ class _AgePathBadge extends StatelessWidget {
           : CrossAxisAlignment.center,
       children: [
         KidsLearningText.control(
+          followsHelper: true,
           category.title,
           english: category.english,
           center: !stacked,
@@ -745,8 +768,8 @@ class _AgePathBadge extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       label:
-          '${category.title} / ${category.english}, '
-          'వయస్సు ${category.ages} / ages ${category.ages}',
+          '${KidsLearningText.label(context, category.title, category.english)}, '
+          '${KidsLearningText.label(context, 'వయస్సు ${category.ages}', 'ages ${category.ages}')}',
       onTap: onTap,
       child: ExcludeSemantics(
         child: ActivitySelectionCard(

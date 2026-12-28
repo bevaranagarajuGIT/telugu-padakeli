@@ -83,7 +83,10 @@ void main() {
       find.byKey(const ValueKey('special-phase-entrance')),
       findsOneWidget,
     );
-    expect(find.byType(Image), findsNothing);
+    expect(
+      (tester.widget<Image>(find.byType(Image)).image as AssetImage).assetName,
+      BalHanumanArtwork.assetFor(BalHanumanGesture.celebrate),
+    );
     expect(find.byType(BalHanumanCharacter), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 599));
     expect(
@@ -142,13 +145,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(_host(_scene()));
-    final painter =
-        tester
-                .widget<CustomPaint>(
-                  find.byKey(const ValueKey('bal-hanuman-character')),
-                )
-                .painter!
-            as BalHanumanPainter;
+    final painter = tester.widget<BalHanumanArtwork>(
+      find.byKey(const ValueKey('bal-hanuman-character')),
+    );
     expect(painter.pose.armRaise, 0);
     await tester.pump(const Duration(milliseconds: 850));
     expect(painter.pose.armRaise, greaterThan(0));

@@ -8,3 +8,8 @@ Riddles" concept approved and supplied by the user in this Copilot session.
 Backgrounds were removed and transparent padding added locally. No new
 external artwork service was used. UI labels and controls remain real Flutter
 widgets; the full reference screenshot is not embedded in the application.
+
+Not recorded: the generator or service, account, generation date, prompt,
+reference images and applicable terms for the original concept. Commercial
+distribution of these six files has not been reviewed. classic-refined.png
+contains three drawn Telugu letters that need a native-reader check.

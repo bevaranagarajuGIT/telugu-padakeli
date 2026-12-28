@@ -11,8 +11,9 @@ tool/prepare_learning_artwork.dart extracts equal cells without trimming any
 identifying details, removes disconnected neighboring-object fragments, scales
 proportionally, and adds consistent empty margins.
 PNG files are 512 square; Flutter displays them with BoxFit.contain.
-Parrot is currently used in picture questions; the other eight are reserved
-artwork and do not imply additional reviewed learning content.
+mango-v2.png (picture questions) and parrot, book, banana, lotus, cat, fish,
+pencil and elephant (picture questions and expanded picture activities) are
+used in the app. The original sheet mango.png is retained but not shown.
 
 Picture questions use mango-v2.png, generated separately on 2026-11-10 with
 OpenAI's built-in image generation tool and included without image editing.
@@ -21,7 +22,67 @@ No external reference image was supplied. The sheet mango.png is retained.
 
 The new mango replaces the earlier UI-card crop, not the Tirumala/family art.
 Existing opening/home illustration attribution remains applicable separately.
-Level completion still uses the existing articulated Flutter Hanuman.
+
+BALA HANUMAN POSES, 2026-12-28 (owner-approved replacement):
+bala-hanuman-wave.webp (correct answers), bala-hanuman-clap.webp (correct
+answers, alternating) and bala-hanuman-celebrate.webp (level completion)
+replace the code-drawn Bal Hanuman on screen. The owner found the code-drawn
+character poor on a device and chose "Concept A" out of three concepts.
+Generated with the GitHub Copilot app's built-in image-generation tool. The
+wave pose came from a text prompt only. The clap, celebrate and turnaround
+images used that wave output as their only input image, for consistency. No
+third-party screenshot or existing character art was supplied. Each source
+PNG carries a C2PA content credential signed by
+Microsoft: claim generator "GitHub Copilot", software agent
+"gpt-image-2.5-flare", digital source type trainedAlgorithmicMedia.
+Source files (session artifacts, not runtime dependencies; SHA-256 = asset ID):
+  wave       2026-12-28T06:53:19Z
+             4ccffe4bc5b32445ff8a8ff2f5ec30e6dd23558fb7d8abe67128289b5c7c9d0f
+  clap       2026-12-28T06:56:38Z
+             53e910aec19566082b514cf2cc72362b8203be3869db91aa433ec481094c3496
+  celebrate  2026-12-28T06:56:36Z
+             b2151bf39b023edb8a1019c934d708476883aa92d70917158ef1d3c21de1482b
+  turnaround 2026-12-28T06:56:47Z (reference sheet only, not packaged)
+             d284bd9f8ba435d148cea661d09eaf9a73ea746e8b9abd6fb730d3591671cc53
+tool/cutout_hanuman.dart removes the plain cream backdrop and foot contact
+shadow, applies one shared crop to all three poses and scales them to 960 px
+tall. They were then encoded with Google's official cwebp 1.4.0 (lossy q88,
+lossless-quality alpha, metadata stripped, so the packaged WebP files do not
+carry the C2PA credential), 584x960 each. No pixels of the character were
+repainted.
+Generator terms, checked 2026-12-28: for individual GitHub Copilot users, AI
+features are governed by Section J of the GitHub Terms of Service
+(https://docs.github.com/en/site-policy/github-terms/github-terms-of-service,
+reached via the "GitHub Copilot" section of the GitHub Terms for Additional
+Products and Features, version effective 2026-08-27). J.2: "GitHub does not
+claim ownership of your Input or Output." There is no restriction on
+commercial use. J.4/J.5: Output is provided as-is with no non-infringement
+guarantee; the user is responsible for ensuring it does not infringe
+third-party rights, and the indemnity in Section Q applies. If the account
+is on Copilot Business/Enterprise or bought through Microsoft, the GitHub
+Generative AI Services Terms or Microsoft Product Terms apply instead and
+should be checked.
+Status: YELLOW. The owner accepts this for the current non-commercial stage.
+The terms permit use in a published app, but they give no guarantee against
+third-party resemblance, and copyright in AI-generated output may be limited
+(the owner may be unable to stop copying). No claim of originality,
+exclusivity or legal clearance is made. Before publishing, the owner should
+look at the poses for resemblance to existing Hanuman characters.
+Account type, checked 2026-12-28 (gh api copilot_internal/user): the seat is
+copilot_plan "enterprise", assigned through the Microsoft Hackathons
+organization, not a personal plan. The individual-user Section J analysis
+above therefore does not govern these images; the enterprise/organization
+agreement does, and its terms have not been reviewed here. Before commercial
+release, confirm with that organization's administrator (or regenerate the
+artwork on a personal plan) that its output may be used in this personal app.
+
+RETIRED, 2026-12-27 (Phase 4B): the two reference-derived correct-answer
+sprite sheets described below are no longer used or packaged. Correct answers
+then showed the original code-drawn Bal Hanuman
+(lib/widgets/bal_hanuman_character.dart) with a wave or clap gesture; that
+character is now only the fallback if the rendered poses cannot load. The files
+were moved to assets/artwork/retired/, which pubspec.yaml does not declare, so
+they are kept for the project record only. Their history is preserved below.
 
 hanuman-answer-wave.png is a separate correct-answer celebration, approved by
 the user on 2026-11-18. It derives from a user-supplied baby-Hanuman reference
@@ -79,7 +140,8 @@ final art-direction and distribution-rights review are still required.
 No claim of copyright exclusivity or blanket commercial clearance is made.
 No Telugu lettering is baked into the images. Descriptions remain Flutter text.
 
-Audio: no reviewed pronunciation recordings or approved reward sounds are
-bundled. content_review.json contains the recording script and null audio
-reference for each exercise. Do not enable a player until files, speaker consent,
-license, pronunciation and audio levels are reviewed.
+Audio: four short reward sound effects (assets/audio/effects) are bundled and
+play only when the player turns sound on; see SOUND-EFFECTS.txt for their
+origin. No pronunciation recordings are bundled yet; content_review.json keeps
+the recording script and a null audio reference for each exercise. Do not add
+recordings until speaker consent, licence, pronunciation and levels are reviewed.

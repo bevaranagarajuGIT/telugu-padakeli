@@ -50,6 +50,7 @@ class _PronunciationButtonState extends State<PronunciationButton> {
             ),
             icon: const Icon(Icons.volume_up_rounded),
             label: KidsLearningText.control(
+              followsHelper: true,
               '${_played ? 'మళ్లీ వినండి' : 'వినండి'} — ${widget.text}',
               english: '${_played ? 'Replay' : 'Listen'} — ${widget.text}',
               center: true,

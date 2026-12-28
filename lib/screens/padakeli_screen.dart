@@ -66,16 +66,6 @@ class _PadakeliScreenState extends State<PadakeliScreen>
   bool _resetDialogOpen = false;
   bool _reviewOpen = false;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      unawaited(
-        precacheImage(AnswerCharacterCelebration.artworks.first, context),
-      );
-    }
-  }
-
   bool _isCorrectCell(int index) {
     final puzzle = _puzzle!;
     return TeluguAkshara.equivalent(

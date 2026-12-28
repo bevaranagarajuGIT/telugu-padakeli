@@ -3,6 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:telugu_padakeli/core/app_settings_controller.dart';
+import 'package:telugu_padakeli/widgets/bal_hanuman_character.dart';
 import 'package:telugu_padakeli/widgets/engagement_motion.dart';
 
 Widget _host(
@@ -36,13 +39,13 @@ double _scale(WidgetTester tester, Finder parent) => tester
     .transform
     .storage[0];
 
-int _characterFrame(WidgetTester tester) {
-  final sprite = tester.widget<Positioned>(
-    find.byKey(const ValueKey('answer-hanuman-sprite'), skipOffstage: false),
-  );
-  final side = sprite.width! / 6;
-  return (-sprite.top! / side).round() * 6 + (-sprite.left! / side).round();
-}
+BalHanumanArtwork _character(WidgetTester tester) =>
+    tester.widget<BalHanumanArtwork>(
+      find.byKey(const ValueKey('answer-hanuman-artwork'), skipOffstage: false),
+    );
+
+/// 250 ms of the 900 ms popup timeline.
+const _quarterProgress = 250 / 900;
 
 Future<int> _paintedPixels(WidgetTester tester) async {
   final painter = tester
@@ -97,15 +100,10 @@ void main() {
     final burst = find.byType(AnswerCharacterCelebration);
     final initialSize = tester.getSize(burst);
     final initialButton = tester.getRect(find.byType(FilledButton));
-    await tester.runAsync(
-      () => precacheImage(
-        const AssetImage('assets/artwork/kids/hanuman-answer-wave.png'),
-        tester.element(burst),
-      ),
-    );
-    expect(_characterFrame(tester), 0);
+    expect(_character(tester).progress.value, 0);
+    expect(_character(tester).gesture, BalHanumanGesture.wave);
     await tester.pump(const Duration(milliseconds: 250));
-    expect(_characterFrame(tester), 5);
+    expect(_character(tester).progress.value, closeTo(_quarterProgress, 0.01));
     expect(
       tester.getRect(find.byKey(const ValueKey('answer-celebration-popup'))),
       const Rect.fromLTWH(0, 0, 800, 600),
@@ -204,7 +202,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 250));
-    expect(_characterFrame(tester), 5);
+    expect(_character(tester).progress.value, closeTo(_quarterProgress, 0.01));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
     expect(
@@ -220,41 +218,38 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
-  testWidgets('new answers alternate artwork without replaying on rebuild', (
-    tester,
-  ) async {
-    Widget answer(int index) => _host(
-      AnswerCharacterCelebration(
-        key: ValueKey(index),
-        answerIndex: index,
-        child: const Text('Correct'),
-      ),
-    );
-    for (var index = 0; index < 3; index++) {
-      await tester.pumpWidget(answer(index));
-      final expected = AssetImage(
-        'assets/artwork/kids/hanuman-answer-${index.isEven ? 'wave' : 'clap'}.png',
+  testWidgets(
+    'new answers alternate wave and clap without replaying on rebuild',
+    (tester) async {
+      Widget answer(int index) => _host(
+        AnswerCharacterCelebration(
+          key: ValueKey(index),
+          answerIndex: index,
+          child: const Text('Correct'),
+        ),
       );
-      expect(
-        tester
-            .widget<Image>(find.byKey(const ValueKey('answer-hanuman-artwork')))
-            .image,
-        expected,
-      );
-      expect(_characterFrame(tester), 0);
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(_characterFrame(tester), 5);
-      await tester.pumpWidget(answer(index));
-      expect(_characterFrame(tester), 5);
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(
-        find.byKey(const ValueKey('answer-celebration-popup')),
-        findsNothing,
-      );
-    }
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
+      for (var index = 0; index < 3; index++) {
+        await tester.pumpWidget(answer(index));
+        expect(
+          _character(tester).gesture,
+          index.isEven ? BalHanumanGesture.wave : BalHanumanGesture.clap,
+        );
+        expect(_character(tester).progress.value, 0);
+        await tester.pump(const Duration(milliseconds: 250));
+        final progress = _character(tester).progress.value;
+        expect(progress, closeTo(_quarterProgress, 0.01));
+        await tester.pumpWidget(answer(index));
+        expect(_character(tester).progress.value, progress);
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          findsNothing,
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('covering or removing the source removes its popup', (
     tester,
@@ -325,12 +320,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       final viewport = Offset.zero & size;
       final artwork = tester.getRect(
-        find
-            .ancestor(
-              of: find.byKey(const ValueKey('answer-hanuman-sprite')),
-              matching: find.byType(ClipRect),
-            )
-            .first,
+        find.byKey(const ValueKey('answer-hanuman-artwork')),
       );
       expect(viewport.contains(artwork.topLeft), isTrue);
       expect(viewport.contains(artwork.bottomRight), isTrue);
@@ -342,6 +332,72 @@ void main() {
       );
     });
   }
+
+  for (final (follows, helper, expectEnglish) in [
+    (true, false, false),
+    (true, true, true),
+    (false, false, true),
+  ]) {
+    testWidgets(
+      'popup English line follows=$follows helper=$helper shows=$expectEnglish',
+      (tester) async {
+        final settings = AppSettingsController()..setEnglishHelper(helper);
+        addTearDown(settings.dispose);
+        await tester.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: settings,
+            child: _host(
+              AnswerCharacterCelebration(
+                englishFollowsHelper: follows,
+                child: const Text('Correct'),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('శభాష్!'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('answer-celebration-english')),
+          expectEnglish ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('Well done!'),
+          expectEnglish ? findsOne : findsNothing,
+        );
+        if (follows) {
+          settings.setEnglishHelper(!helper);
+          await tester.pump();
+          expect(
+            find.text('Well done!'),
+            expectEnglish ? findsNothing : findsOneWidget,
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('answer-celebration-popup')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('popup keeps English when no settings are provided', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const AnswerCharacterCelebration(
+          englishFollowsHelper: true,
+          child: Text('Correct'),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Well done!'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('correct star pulses and stops within its 420ms budget', (
     tester,

@@ -9,6 +9,11 @@ abstract final class HomeArtwork {
   static const background = 'assets/artwork/home/home-background.png';
   static const welcome = 'assets/artwork/home/parrot-refined.png';
   static const celebration = 'assets/artwork/home/parrot-celebrate.png';
+
+  /// Practice idle pose: the same original parrot as [celebration] (see
+  /// assets/artwork/README.md), so the mascot no longer changes character
+  /// when a child answers correctly.
+  static const practiceIdle = 'assets/artwork/home/parrot-welcome.png';
   static const classic = 'assets/artwork/home/classic-refined.png';
   static const learn = 'assets/artwork/home/learn-refined.png';
   static const riddles = 'assets/artwork/home/riddles-refined.png';
@@ -19,6 +24,7 @@ abstract final class HomeArtwork {
     background,
     welcome,
     celebration,
+    practiceIdle,
     classic,
     learn,
     riddles,
