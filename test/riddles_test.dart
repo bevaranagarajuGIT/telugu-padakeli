@@ -668,9 +668,20 @@ void main() {
       final first = riddles.first;
       await _mount(tester, saved);
       await _tap(tester, 'riddle-hint');
+      final hidden =
+          (saved.riddles['answers'] as Map)[first.id]['hidden'] as String;
+      expect(hidden, isNot(first.answer));
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(ValueKey('riddle-choice-$hidden')),
+            )
+            .onPressed,
+        isNull,
+      );
       await _tap(
         tester,
-        'riddle-choice-${first.choices.firstWhere((choice) => choice != first.answer)}',
+        'riddle-choice-${first.choices.firstWhere((choice) => choice != first.answer && choice != hidden)}',
       );
       expect(find.byKey(const ValueKey('riddle-try-again')), findsOneWidget);
       expect(find.byKey(const ValueKey('riddle-next')), findsNothing);
@@ -682,6 +693,14 @@ void main() {
       await _mount(tester, restored);
       expect(find.byKey(const ValueKey('riddle-hint-text')), findsOneWidget);
       expect(find.byKey(const ValueKey('riddle-try-again')), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(ValueKey('riddle-choice-$hidden')),
+            )
+            .onPressed,
+        isNull,
+      );
       await _tap(tester, 'riddle-choice-${first.answer}');
       expect(
         find.byKey(ValueKey('riddle-question-${first.id}')),
@@ -761,6 +780,17 @@ void main() {
         expect(
           find.byKey(const ValueKey('riddle-explanation')),
           findsOneWidget,
+        );
+        final last =
+            riddle == riddles.last ||
+            riddles[riddles.indexOf(riddle) + 1].level != riddle.level;
+        expect(
+          find.byKey(ValueKey('riddle-mango-${riddle.id}-gold')),
+          last ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('riddle-ask-family')),
+          last ? findsOneWidget : findsNothing,
         );
         if (riddle != riddles.last) {
           final next = riddles[riddles.indexOf(riddle) + 1];

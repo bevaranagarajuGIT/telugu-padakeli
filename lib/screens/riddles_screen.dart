@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../services/diagnostics.dart';
 
 import '../app/theme/app_colors.dart';
@@ -42,6 +43,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   bool _freshCompletion = false;
   late bool _showJourney;
   final _milestoneKey = GlobalKey();
+  final _feedbackKey = GlobalKey();
 
   Riddle get _current => _riddles![_index];
   bool get _replaying => _replayAnswers.isNotEmpty;
@@ -88,6 +90,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
         final record = savedMap(answers[riddle.id]);
         final matches = riddle.acceptsSignature(record['signature']);
         final tried = record['tried'];
+        final hidden = record['hidden'];
         _answers[riddle.id] = {
           'signature': riddle.signature,
           'solved': matches && record['solved'] == true,
@@ -99,6 +102,11 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                     .toSet()
                     .toList()
               : <String>[],
+          if (matches &&
+              hidden is String &&
+              hidden != riddle.answer &&
+              riddle.choices.contains(hidden))
+            'hidden': hidden,
         };
       }
       _index = riddles.indexWhere((riddle) => riddle.id == saved['current']);
@@ -154,13 +162,28 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
     }
     final record = _record(riddle);
     final tried = List<String>.from(record['tried'] as List);
-    if (tried.contains(choice)) return;
+    if (tried.contains(choice) || record['hidden'] == choice) return;
     setState(() {
       record['tried'] = [...tried, choice];
       record['solved'] = choice == riddle.answer;
       _freshCompletion = _roundComplete(riddle.level);
     });
     _persist();
+    if (choice == riddle.answer && !_roundComplete(riddle.level)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final feedback = _feedbackKey.currentContext;
+        if (mounted && feedback != null && identical(riddle, _current)) {
+          Scrollable.ensureVisible(
+            feedback,
+            alignment: 0.2,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    }
     if (_roundComplete(riddle.level)) {
       final round = _replayRound;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -189,7 +212,15 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
         _record(riddle)['hint'] == true) {
       return;
     }
-    setState(() => _record(riddle)['hint'] = true);
+    final record = _record(riddle);
+    final tried = record['tried'] as List;
+    final hidden = _choices(riddle)
+        .where((choice) => choice != riddle.answer && !tried.contains(choice))
+        .lastOrNull;
+    setState(() {
+      record['hint'] = true;
+      if (hidden != null) record['hidden'] = hidden;
+    });
     _persist();
   }
 
@@ -841,52 +872,373 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
     );
   }
 
+  bool _golden(Riddle riddle) =>
+      _answered(riddle) &&
+      (_record(riddle)['tried'] as List).length == 1 &&
+      _record(riddle)['hint'] != true;
+
   Widget _answerFeedback(BuildContext context, Riddle riddle) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final foreground = dark
-        ? AppColors.darkSuccessForeground
-        : AppColors.successForeground;
+    final golden = _golden(riddle);
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
         decoration: BoxDecoration(
-          color: dark
-              ? AppColors.darkSuccessBackground
-              : AppColors.successBackground,
-          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFF4C2), Color(0xFFFFFBEF)],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.gold, width: 2),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.check_circle_rounded, color: foreground),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: PremiumTeluguText(
-                    'సరైన సమాధానం! / Correct!',
-                    key: const ValueKey('riddle-correct'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            ExcludeSemantics(
+              child: Image.asset(
+                'assets/artwork/home/parrot-celebrate.png',
+                height: 104,
+              ),
+            ),
+            PremiumTeluguText(
+              golden
+                  ? 'శభాష్! మొదటి సారే! 🎉 / First try!'
+                  : 'భలే! కనిపెట్టేశావు! 🎉 / Correct!',
+              key: const ValueKey('riddle-correct'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.gold,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: PremiumTeluguText(
+                riddle.answer,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w900,
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 10),
             PremiumTeluguText(
               riddle.explanation,
               key: const ValueKey('riddle-explanation'),
-              style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: const Color(0xFF33405C),
+              ),
+            ),
+            const SizedBox(height: 10),
+            PremiumTeluguText(
+              golden
+                  ? '✨ బంగారు మామిడి పండు నీ బుట్టలో!'
+                  : '🥭 మామిడి పండు నీ బుట్టలో!',
+              key: const ValueKey('riddle-mango-earned'),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: AppColors.deepOrange,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _basket(BuildContext context, List<Riddle> group) {
+    final filled = group.where(_answered).length;
+    return Semantics(
+      label: 'మామిడి బుట్ట / Mango basket: $filled of ${group.length}',
+      child: ExcludeSemantics(
+        child: Container(
+          key: const ValueKey('riddle-basket'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE3F7EF),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final item in group)
+                Container(
+                  key: ValueKey(
+                    'riddle-mango-${item.id}-${_answered(item)
+                        ? _golden(item)
+                              ? 'gold'
+                              : 'full'
+                        : 'empty'}',
+                  ),
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _answered(item)
+                        ? const Color(0xFFFFF3C4)
+                        : Colors.white,
+                    border: Border.all(
+                      color: _golden(item)
+                          ? AppColors.gold
+                          : const Color(0xFFB9E6D3),
+                      width: _golden(item) ? 2.5 : 1.5,
+                    ),
+                  ),
+                  child: Text(
+                    _answered(item) ? '🥭' : '',
+                    style: const TextStyle(fontSize: 17),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _parrotAsks(BuildContext context, Riddle riddle) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tried = (_record(riddle)['tried'] as List).length;
+    final hinted = _record(riddle)['hint'] == true;
+    const nudges = [
+      'దగ్గరికి వచ్చావు! మళ్లీ చదువు 🤔\nSo close! Read it again.',
+      'ఊహూ… ఇంకొక్కసారి ఆలోచించు!\nNot quite. Think once more!',
+      'పర్లేదు! మిగిలిన వాటిలో ఉంది 😊\nIt is one of the others!',
+    ];
+    final bubble = Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+          bottomLeft: Radius.circular(6),
+        ),
+        border: Border.all(color: AppColors.teal.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PremiumTeluguText(
+            '🦜 చిలుక అడుగుతోంది',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: const Color(0xFF00796B),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          PremiumTeluguText(
+            riddle.question,
+            key: ValueKey('riddle-question-${riddle.id}'),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (hinted && !_answered(riddle)) ...[
+            const SizedBox(height: 10),
+            _nudge(
+              context,
+              icon: '🤫',
+              text: riddle.hint,
+              key: const ValueKey('riddle-hint-text'),
+            ),
+          ],
+          if (tried > 0 && !_answered(riddle)) ...[
+            const SizedBox(height: 10),
+            _nudge(
+              context,
+              icon: '🦜',
+              text: nudges[(tried - 1) % nudges.length],
+              key: const ValueKey('riddle-try-again'),
+            ),
+          ],
+        ],
+      ),
+    );
+    final parrot = ExcludeSemantics(
+      child: Image.asset(
+        _answered(riddle)
+            ? 'assets/artwork/home/parrot-celebrate.png'
+            : 'assets/artwork/home/parrot-welcome.png',
+        key: const ValueKey('riddle-parrot'),
+        width: 84,
+      ),
+    );
+    if (MediaQuery.textScalerOf(context).scale(16) > 24) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [parrot, bubble],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        parrot,
+        const SizedBox(width: 6),
+        Expanded(child: bubble),
+      ],
+    );
+  }
+
+  Widget _nudge(
+    BuildContext context, {
+    required String icon,
+    required String text,
+    required Key key,
+  }) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4D6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 18)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: PremiumTeluguText(
+              text,
+              key: key,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _choiceGrid(BuildContext context, Riddle riddle) {
+    final choices = _choices(riddle);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
+        final columns = largeText
+            ? 1
+            : constraints.maxWidth >= 700
+            ? 4
+            : 2;
+        const gap = 12.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (position, choice) in choices.indexed)
+              SizedBox(width: width, child: _option(riddle, choice, position)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _askFamily(BuildContext context, Riddle riddle) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const ValueKey('riddle-ask-family'),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.teal, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PremiumTeluguText(
+            'ఇప్పుడు నీ వంతు — ఇంట్లో వాళ్లని అడుగు!',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            'Your turn: ask your family!',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3F7EF),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: PremiumTeluguText(
+              riddle.question,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          PremiumTeluguText(
+            'జవాబు నీకు తెలుసు — వాళ్లు చెప్పాక చూపించు 😉',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const ValueKey('riddle-share-family'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 52),
+              backgroundColor: const Color(0xFF1FAF5A),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            onPressed: () => _shareRiddle(riddle),
+            icon: const Icon(Icons.share_rounded),
+            label: const PremiumTeluguText('కుటుంబానికి పంపు / Share'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _shareRiddle(Riddle riddle) async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text:
+              '🦜 పొడుపు కథ!\n${riddle.question}\n\nచెప్పుకోండి చూద్దాం! — తెలుగు పదకేళి',
+        ),
+      );
+    } on Exception catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'Riddle share',
+        ),
+      );
+    }
   }
 
   AppBar _appBar(
@@ -927,7 +1279,6 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   Widget build(BuildContext context) {
     final storage = context.watch<LearningProgress?>();
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final riddles = _riddles;
     final riddle = riddles == null ? null : _current;
     final levelDone = riddle != null && _roundComplete(riddle.level);
@@ -1000,165 +1351,81 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                             ),
                             const SizedBox(height: 16),
                             _answerFeedback(context, _current),
+                            const SizedBox(height: 16),
+                            _askFamily(context, _current),
                           ] else ...[
-                            PremiumTeluguText(
-                              '${_levels.indexOf(_current.level) + 1}. ${_current.level.title}',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    PremiumTeluguText(
+                                      '${_levels.indexOf(_current.level) + 1}. ${_current.level.title}',
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    if (_replaying)
+                                      PremiumTeluguText(
+                                        'సాధన ఆట / Practice round',
+                                        key: const ValueKey(
+                                          'riddle-replay-status',
+                                        ),
+                                        style: theme.textTheme.labelLarge,
+                                      ),
+                                    Text(
+                                      '${group.indexOf(_current) + 1} / ${group.length} · సాధించినవి: $levelSolved',
+                                      key: const ValueKey('riddle-progress'),
+                                      style: theme.textTheme.labelLarge,
+                                    ),
+                                  ],
+                                ),
+                                _basket(context, group),
+                              ],
                             ),
-                            const SizedBox(height: 8),
-                            if (_replaying) ...[
-                              PremiumTeluguText(
-                                'సాధన ఆట / Practice round',
-                                key: const ValueKey('riddle-replay-status'),
-                                style: theme.textTheme.labelLarge,
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                            Text(
-                              '${group.indexOf(_current) + 1} / ${group.length} · సాధించినవి: $levelSolved',
-                              key: const ValueKey('riddle-progress'),
-                              style: theme.textTheme.labelLarge,
+                            const SizedBox(height: 16),
+                            _parrotAsks(context, _current),
+                            const SizedBox(height: 18),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                const PremiumTeluguText(
+                                  'సమాధానం ఎంచుకోండి',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                if (_record(_current)['hint'] != true &&
+                                    !_answered(_current))
+                                  FilledButton.tonalIcon(
+                                    key: const ValueKey('riddle-hint'),
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      backgroundColor: const Color(0xFFEDE4FF),
+                                      foregroundColor: const Color(0xFF5B2CC9),
+                                    ),
+                                    onPressed: () => _hint(riddle!),
+                                    icon: const Text('🦜'),
+                                    label: const PremiumTeluguText(
+                                      'చెవిలో చెప్పు / Hint',
+                                    ),
+                                  ),
+                              ],
                             ),
                             const SizedBox(height: 10),
-                            LinearProgressIndicator(
-                              value: levelSolved / group.length,
-                              minHeight: 6,
-                              borderRadius: BorderRadius.circular(6),
-                              backgroundColor: scheme.primary.withValues(
-                                alpha: 0.10,
-                              ),
-                              semanticsLabel:
-                                  'Solved riddles in this level: $levelSolved of ${group.length}',
-                            ),
-                            const SizedBox(height: 20),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final question = Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                        color: Color.alphaBlend(
-                                          AppColors.gold.withValues(
-                                            alpha: 0.15,
-                                          ),
-                                          scheme.surface,
-                                        ),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: PremiumTeluguText(
-                                        _current.question,
-                                        key: ValueKey(
-                                          'riddle-question-${_current.id}',
-                                        ),
-                                        style: theme.textTheme.titleLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    if (_record(_current)['hint'] == true)
-                                      Semantics(
-                                        liveRegion: true,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: scheme.primaryContainer,
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Icon(
-                                                Icons.lightbulb_outline_rounded,
-                                                color:
-                                                    scheme.onPrimaryContainer,
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: PremiumTeluguText(
-                                                  _current.hint,
-                                                  key: const ValueKey(
-                                                    'riddle-hint-text',
-                                                  ),
-                                                  style: theme
-                                                      .textTheme
-                                                      .bodyMedium
-                                                      ?.copyWith(
-                                                        color: scheme
-                                                            .onPrimaryContainer,
-                                                      ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      )
-                                    else if (!_answered(_current))
-                                      OutlinedButton.icon(
-                                        key: const ValueKey('riddle-hint'),
-                                        onPressed: () => _hint(riddle!),
-                                        icon: const Icon(
-                                          Icons.lightbulb_outline_rounded,
-                                        ),
-                                        label: const PremiumTeluguText(
-                                          'సూచన / Hint',
-                                        ),
-                                      ),
-                                  ],
-                                );
-                                final choices = Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const PremiumTeluguText(
-                                      'సమాధానం ఎంచుకోండి',
-                                    ),
-                                    const SizedBox(height: 8),
-                                    for (final (position, choice) in _choices(
-                                      _current,
-                                    ).indexed) ...[
-                                      _option(_current, choice, position + 1),
-                                      const SizedBox(height: 12),
-                                    ],
-                                  ],
-                                );
-                                if (constraints.maxWidth >= 700 &&
-                                    MediaQuery.textScalerOf(context).scale(
-                                          theme.textTheme.bodyMedium!.fontSize!,
-                                        ) <=
-                                        24) {
-                                  return Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(child: question),
-                                      const SizedBox(width: 24),
-                                      Expanded(child: choices),
-                                    ],
-                                  );
-                                }
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    question,
-                                    const SizedBox(height: 16),
-                                    choices,
-                                  ],
-                                );
-                              },
-                            ),
+                            _choiceGrid(context, _current),
                             if (_answered(_current)) ...[
-                              _answerFeedback(context, _current),
+                              const SizedBox(height: 18),
+                              KeyedSubtree(
+                                key: _feedbackKey,
+                                child: _answerFeedback(context, _current),
+                              ),
                               const SizedBox(height: 16),
                               if (!levelDone)
                                 FilledButton(
@@ -1166,18 +1433,10 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                                   style: _primaryActionStyle(context),
                                   onPressed: () => _next(riddle!),
                                   child: const PremiumTeluguText(
-                                    'తరువాతి పొడుపు / Next',
+                                    'తరువాతి పొడుపు ➜ / Next',
                                   ),
                                 ),
-                            ] else if ((_record(_current)['tried'] as List)
-                                .isNotEmpty)
-                              Semantics(
-                                liveRegion: true,
-                                child: const PremiumTeluguText(
-                                  'ఇది కాదు. మరో సమాధానం ప్రయత్నించండి.\nNot quite. Try another answer.',
-                                  key: ValueKey('riddle-try-again'),
-                                ),
-                              ),
+                            ],
                             if (_solvedCount > 0 && !levelDone) ...[
                               const SizedBox(height: 16),
                               _reviewButton(context),
@@ -1194,64 +1453,68 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   }
 
   Widget _option(Riddle riddle, String choice, int position) {
-    final scheme = Theme.of(context).colorScheme;
     final correct = _answered(riddle) && choice == riddle.answer;
     final tried = (_record(riddle)['tried'] as List).contains(choice);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = correct
-        ? dark
-              ? AppColors.darkSuccessForeground
-              : AppColors.successForeground
-        : tried
-        ? scheme.onErrorContainer
-        : scheme.onSurface;
+    final hidden =
+        !_answered(riddle) && _record(riddle)['hidden'] == choice && !tried;
+    const tints = [
+      Color(0xFFFFE7A3),
+      Color(0xFFC9F0FF),
+      Color(0xFFFFD3DC),
+      Color(0xFFD9F7C6),
+    ];
+    final muted = !correct && (tried || hidden || _answered(riddle));
     final background = correct
-        ? dark
-              ? AppColors.darkSuccessBackground
-              : AppColors.successBackground
-        : tried
-        ? scheme.errorContainer
-        : Color.alphaBlend(
-            scheme.primary.withValues(alpha: dark ? 0.12 : 0.05),
-            scheme.surface,
-          );
+        ? const Color(0xFF7BE0A0)
+        : muted
+        ? const Color(0xFFE7EAF0)
+        : tints[position % tints.length];
+    final foreground = muted ? const Color(0xFF8A93A6) : AppColors.ink;
     return OutlinedButton(
       key: ValueKey('riddle-choice-$choice'),
-      onPressed: _answered(riddle) || tried
+      onPressed: _answered(riddle) || tried || hidden
           ? null
           : () => _choose(riddle, choice),
       style: OutlinedButton.styleFrom(
         foregroundColor: foreground,
         disabledForegroundColor: foreground,
         backgroundColor: background,
-        minimumSize: const Size(48, 56),
-        padding: const EdgeInsets.all(12),
+        disabledBackgroundColor: background,
+        minimumSize: const Size(48, 96),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        elevation: muted ? 0 : 2,
+        shadowColor: AppColors.navy.withValues(alpha: 0.25),
         side: BorderSide(
-          color: correct || tried ? foreground : scheme.outlineVariant,
-          width: correct || tried ? 1.5 : 1,
+          color: correct ? const Color(0xFF1E9E55) : Colors.transparent,
+          width: correct ? 3 : 0,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
-      child: Row(
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          _numberBadge(context, position),
-          const SizedBox(width: 12),
-          Expanded(
-            child: PremiumTeluguText(
-              choice,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w700,
-              ),
+          PremiumTeluguText(
+            choice,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          if (correct || tried) ...[
-            const SizedBox(width: 12),
-            Icon(
-              correct ? Icons.check_circle_rounded : Icons.cancel_outlined,
-              semanticLabel: correct ? 'Correct answer' : 'Incorrect answer',
+          if (correct || tried)
+            Positioned(
+              top: -8,
+              right: -4,
+              child: Icon(
+                correct ? Icons.check_circle_rounded : Icons.close_rounded,
+                size: 20,
+                color: correct ? const Color(0xFF14532D) : foreground,
+                semanticLabel: correct
+                    ? 'Correct answer'
+                    : 'ఊహూ / Incorrect answer',
+              ),
             ),
-          ],
         ],
       ),
     );
