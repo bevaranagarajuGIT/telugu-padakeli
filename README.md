@@ -151,7 +151,12 @@ required before release. No competitor artwork, layouts or source are included.
   a strong selected state, and the letter palette repeats the current direction
   and clue number so it stays clear when the board is scrolled out of view.
   Expert Across sorts the unique letter choices in Telugu alphabetical order;
-  Down and the other difficulties retain their existing palette order.
+  elsewhere the palette uses a stable per-puzzle shuffle so letters never appear
+  in answer order. Beginner and Easy show up to six large suggestions for the
+  selected box (the answer, look-alike letters and other puzzle letters) with an
+  "All letters" toggle. Letters whose boxes are all correct are greyed out and
+  disabled until a box is cleared. The selected unsolved clue shows a gold 💡
+  button that opens the hints sheet.
   Across uses muted blue and Down muted violet, matching each selected direction
   button to its active clue with white text and an arrow in both themes.
   Unselected direction buttons have a light tint; completed clues retain

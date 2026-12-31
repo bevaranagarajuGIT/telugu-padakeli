@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app/theme/app_colors.dart';
+import '../models/akshara_suggestions.dart';
 import '../models/puzzle.dart';
 import '../models/telugu_akshara.dart';
 import 'premium_telugu_text.dart';
@@ -349,6 +350,10 @@ class AksharaPalette extends StatelessWidget {
     this.enabled = true,
     this.label = 'అక్షరాలు',
     this.alphabetical = false,
+    this.retired = const {},
+    this.suggestions,
+    this.onShowAll,
+    this.onShowSuggestions,
     super.key,
   });
 
@@ -358,16 +363,75 @@ class AksharaPalette extends StatelessWidget {
   final String label;
   final bool alphabetical;
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  /// Letters every remaining box no longer needs; shown greyed and disabled.
+  final Set<String> retired;
+
+  /// When set, only these few choices are shown for the selected box.
+  final List<String>? suggestions;
+  final VoidCallback? onShowAll;
+  final VoidCallback? onShowSuggestions;
+
+  static List<String> aksharasOf(Puzzle puzzle, {bool alphabetical = false}) {
     final aksharas = puzzle.rows
         .expand((row) => row)
         .where((cell) => cell != '#')
         .map(TeluguAkshara.normalize)
         .toSet()
         .toList();
-    if (alphabetical) aksharas.sort(TeluguAkshara.compare);
+    if (alphabetical) {
+      return aksharas..sort(TeluguAkshara.compare);
+    }
+    return AksharaSuggestions.shuffledOnce(aksharas, 'puzzle-${puzzle.id}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final suggestions = this.suggestions;
+    final aksharas =
+        suggestions ?? aksharasOf(puzzle, alphabetical: alphabetical);
+    final big = suggestions != null;
+    Widget letter(String akshara) {
+      final used = !big && retired.contains(akshara);
+      return OutlinedButton(
+        key: ValueKey('akshara-$akshara'),
+        onPressed: enabled && !used ? () => onSelected(akshara) : null,
+        style: OutlinedButton.styleFrom(
+          minimumSize: big ? const Size(64, 60) : const Size(52, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.32),
+          backgroundColor: used
+              ? scheme.onSurface.withValues(alpha: 0.08)
+              : big
+              ? scheme.surface
+              : null,
+          side: BorderSide(
+            color: used
+                ? scheme.onSurface.withValues(alpha: 0.18)
+                : big
+                ? AppColors.blue
+                : scheme.outline,
+            width: big ? 2 : 1,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(big ? 14 : 12),
+          ),
+        ),
+        child: Semantics(
+          label: used ? '$akshara, వాడేశాం / used' : null,
+          excludeSemantics: used,
+          child: PremiumTeluguText(
+            akshara,
+            style:
+                (big ? theme.textTheme.titleLarge : theme.textTheme.titleMedium)
+                    ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      );
+    }
+
+    final toggle = big ? onShowAll : onShowSuggestions;
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -386,27 +450,28 @@ class AksharaPalette extends StatelessWidget {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [
-                for (final akshara in aksharas)
-                  OutlinedButton(
-                    key: ValueKey('akshara-$akshara'),
-                    onPressed: enabled ? () => onSelected(akshara) : null,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(52, 52),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: PremiumTeluguText(
-                      akshara,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-              ],
+              alignment: big ? WrapAlignment.center : WrapAlignment.start,
+              children: [for (final akshara in aksharas) letter(akshara)],
             ),
+            if (toggle != null) ...[
+              const SizedBox(height: 10),
+              Align(
+                child: TextButton.icon(
+                  key: ValueKey(
+                    big ? 'akshara-show-all' : 'akshara-show-suggestions',
+                  ),
+                  onPressed: enabled ? toggle : null,
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  icon: Icon(
+                    big ? Icons.apps_rounded : Icons.auto_awesome_rounded,
+                    size: 20,
+                  ),
+                  label: Text(
+                    big ? 'అన్నీ / All letters' : 'కొన్ని / Fewer letters',
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

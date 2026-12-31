@@ -9,6 +9,7 @@ import 'package:telugu_padakeli/screens/padakeli_screen.dart';
 import 'package:telugu_padakeli/services/local_puzzle_repository.dart';
 import 'package:telugu_padakeli/services/puzzle_repository.dart';
 import 'package:telugu_padakeli/widgets/premium_telugu_text.dart';
+import 'package:telugu_padakeli/widgets/classic_hints_sheet.dart';
 import 'package:telugu_padakeli/widgets/crossword_grid.dart';
 import 'package:telugu_padakeli/widgets/engagement_motion.dart';
 
@@ -220,15 +221,29 @@ void main() {
         level: '${level[0].toUpperCase()}${level.substring(1)}',
         puzzles: [puzzle],
       );
-      expect(palette(), keys(level == 'expert' ? alphabetical : authored));
+      final suggests = level == 'beginner' || level == 'easy';
+      expect(
+        find.byKey(const ValueKey('akshara-show-all')),
+        suggests ? findsOneWidget : findsNothing,
+      );
+      if (suggests) {
+        expect(palette().length, lessThanOrEqualTo(6));
+        await _tap(tester, find.byKey(const ValueKey('akshara-show-all')));
+        await tester.pumpAndSettle();
+      }
+      final shuffled = AksharaPalette.aksharasOf(puzzle);
+      expect(shuffled.toSet(), authored.toSet());
+      expect(shuffled, isNot(authored));
+      expect(AksharaPalette.aksharasOf(puzzle), shuffled);
+      expect(palette(), keys(level == 'expert' ? alphabetical : shuffled));
       if (level == 'expert') expect(alphabetical, isNot(authored));
       await _tap(tester, find.byKey(const ValueKey('classic-direction-down')));
-      expect(palette(), keys(authored));
+      expect(palette(), keys(shuffled));
       await _tap(
         tester,
         find.byKey(const ValueKey('classic-direction-across')),
       );
-      expect(palette(), keys(level == 'expert' ? alphabetical : authored));
+      expect(palette(), keys(level == 'expert' ? alphabetical : shuffled));
       expect(find.byKey(const ValueKey('classic-clear-cell')), findsOneWidget);
       expect(find.byKey(const ValueKey('classic-backspace')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -367,6 +382,7 @@ void main() {
       'whole words confirm automatically and crossing edits recompute dark=$dark',
       (tester) async {
         await _open(tester, dark: dark);
+        await _tap(tester, find.byKey(const ValueKey('akshara-show-all')));
         CrosswordGrid grid() =>
             tester.widget<CrosswordGrid>(find.byType(CrosswordGrid));
         expect(grid().correctCells, isEmpty);
@@ -1028,7 +1044,7 @@ void main() {
       await _tap(tester, find.byKey(ValueKey('crossword-cell-${path.first}')));
       final wrongAnswer = puzzle.rows
           .expand((row) => row)
-          .firstWhere((value) => value != '#' && value != answer.first);
+          .firstWhere((value) => value != '#' && !answer.contains(value));
       await _tap(tester, find.byKey(ValueKey('akshara-$wrongAnswer')));
       expect(
         tester
@@ -2096,9 +2112,83 @@ void main() {
   );
 
   testWidgets(
+    'Beginner boxes suggest a few letters, used letters retire and 💡 opens hints',
+    (tester) async {
+      final puzzle = _puzzles.first;
+      await _open(tester, puzzles: [puzzle]);
+      CrosswordGrid grid() =>
+          tester.widget<CrosswordGrid>(find.byType(CrosswordGrid));
+      List<OutlinedButton> letters() => tester
+          .widgetList<OutlinedButton>(
+            find.descendant(
+              of: find.byType(AksharaPalette),
+              matching: find.byType(OutlinedButton),
+            ),
+          )
+          .toList();
+      final clue = puzzle.acrossClues.first;
+      final path = puzzle.cellsForClue(clue, PuzzleDirection.across);
+      for (final cell in path) {
+        final selected = grid().selectedCellIndex!;
+        final answer = TeluguAkshara.normalize(
+          puzzle.answerAt(
+            selected ~/ puzzle.gridSize,
+            selected % puzzle.gridSize,
+          ),
+        );
+        expect(letters().length, inInclusiveRange(2, 6), reason: 'cell $cell');
+        expect(find.byKey(ValueKey('akshara-$answer')), findsOneWidget);
+        await _tap(tester, find.byKey(ValueKey('akshara-$answer')));
+        await tester.pumpAndSettle();
+      }
+      expect(grid().correctCells, containsAll(path));
+
+      if (find
+          .byKey(const ValueKey('akshara-show-all'))
+          .evaluate()
+          .isNotEmpty) {
+        await _tap(tester, find.byKey(const ValueKey('akshara-show-all')));
+        await tester.pumpAndSettle();
+      }
+      for (final akshara in AksharaPalette.aksharasOf(puzzle)) {
+        final cells = [
+          for (var i = 0; i < puzzle.gridSize * puzzle.gridSize; i++)
+            if (TeluguAkshara.equivalent(
+              puzzle.rows[i ~/ puzzle.gridSize][i % puzzle.gridSize],
+              akshara,
+            ))
+              i,
+        ];
+        final button = tester.widget<OutlinedButton>(
+          find.byKey(ValueKey('akshara-$akshara')),
+        );
+        expect(
+          button.onPressed == null,
+          cells.every(grid().correctCells.contains),
+          reason: akshara,
+        );
+      }
+
+      final open = puzzle.downClues.firstWhere(
+        (c) => !puzzle
+            .cellsForClue(c, PuzzleDirection.down)
+            .every(grid().correctCells.contains),
+      );
+      await _tap(tester, find.text('నిలువు (Down)'));
+      await _tap(tester, find.byKey(ValueKey('clue-down-${open.number}')));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(ValueKey('clue-hint-down-${open.number}')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ClassicHintsSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'wrong cells have explicit feedback and full reset needs confirmation',
     (tester) async {
       await _open(tester);
+      await _tap(tester, find.byKey(const ValueKey('akshara-show-all')));
       await _tap(tester, find.byKey(const ValueKey('akshara-ట')));
       expect(find.byKey(const ValueKey('crossword-error-0')), findsNothing);
       await _tap(tester, find.byKey(const ValueKey('akshara-ట')));
@@ -2162,6 +2252,7 @@ void main() {
     (tester) async {
       final puzzle = _puzzles.first;
       await _open(tester);
+      await _tap(tester, find.byKey(const ValueKey('akshara-show-all')));
       for (var index = 0; index < puzzle.gridSize * puzzle.gridSize; index++) {
         if (puzzle.isBlocked(
           index ~/ puzzle.gridSize,

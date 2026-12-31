@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import '../services/diagnostics.dart';
 
 import '../app/theme/app_colors.dart';
 import '../core/learning_progress.dart';
+import '../models/akshara_suggestions.dart';
 import '../models/puzzle.dart';
 import '../models/telugu_akshara.dart';
 import '../services/local_puzzle_repository.dart';
@@ -65,6 +67,14 @@ class _PadakeliScreenState extends State<PadakeliScreen>
   int _hintCount = 0;
   bool _resetDialogOpen = false;
   bool _reviewOpen = false;
+  final _random = Random();
+  int? _suggestionCell;
+  int? _suggestionPuzzleId;
+  List<String>? _suggestions;
+  bool _showAllLetters = false;
+
+  bool get _offersSuggestions =>
+      _puzzle?.level == 'beginner' || _puzzle?.level == 'easy';
 
   bool _isCorrectCell(int index) {
     final puzzle = _puzzle!;
@@ -1189,6 +1199,44 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       for (var column = 0; column < puzzle.gridSize; column++)
         if (puzzle.rows.any((row) => row[column] != '#')) column,
     ];
+    // A letter is used up once every box that needs it is in a solved word.
+    final needed = <String, List<int>>{};
+    for (var index = 0; index < puzzle.gridSize * puzzle.gridSize; index++) {
+      final answer =
+          puzzle.rows[index ~/ puzzle.gridSize][index % puzzle.gridSize];
+      if (answer == '#') continue;
+      needed.putIfAbsent(TeluguAkshara.normalize(answer), () => []).add(index);
+    }
+    final retired = {
+      for (final MapEntry(:key, :value) in needed.entries)
+        if (value.every(correctCells.contains)) key,
+    };
+    final selected = _selectedCellIndex;
+    final offerSuggestions = _offersSuggestions && !_isComplete;
+    List<String>? suggestions;
+    if (offerSuggestions &&
+        selected != null &&
+        !correctCells.contains(selected)) {
+      if (_suggestionCell != selected ||
+          _suggestionPuzzleId != puzzle.id ||
+          _suggestions == null) {
+        _suggestionCell = selected;
+        if (_suggestionPuzzleId != puzzle.id) _showAllLetters = false;
+        _suggestionPuzzleId = puzzle.id;
+        _suggestions = AksharaSuggestions.choices(
+          answer: puzzle.answerAt(
+            selected ~/ puzzle.gridSize,
+            selected % puzzle.gridSize,
+          ),
+          puzzleAksharas: needed.keys.where((a) => !retired.contains(a)),
+          random: _random,
+        );
+      }
+      if (!_showAllLetters) suggestions = _suggestions;
+    } else {
+      _suggestionCell = null;
+      _suggestions = null;
+    }
     final visibleColumns = occupiedColumns.last - occupiedColumns.first + 1;
     final occupiedRows = [
       for (var row = 0; row < puzzle.gridSize; row++)
@@ -1326,6 +1374,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
           selectedDirection: _selectedDirection,
           correctClues: correctClues,
           onSelect: _selectClue,
+          onHint: _showHints,
           enabled: !_isComplete && _selectedCellIndex != null,
         ),
         const SizedBox(height: 16),
@@ -1336,6 +1385,14 @@ class _PadakeliScreenState extends State<PadakeliScreen>
               _selectedDirection == PuzzleDirection.across,
           onSelected: _enterAkshara,
           enabled: !_isComplete,
+          retired: retired,
+          suggestions: suggestions,
+          onShowAll: suggestions == null
+              ? null
+              : () => setState(() => _showAllLetters = true),
+          onShowSuggestions: offerSuggestions && _showAllLetters
+              ? () => setState(() => _showAllLetters = false)
+              : null,
           label: _selectedDirection == PuzzleDirection.across
               ? '→ అడ్డం / Across · ${_selectedClue?.number ?? ''}'
               : '↓ నిలువు / Down · ${_selectedClue?.number ?? ''}',
@@ -1977,6 +2034,7 @@ class _ClueList extends StatelessWidget {
     required this.selectedDirection,
     required this.correctClues,
     required this.onSelect,
+    required this.onHint,
     required this.enabled,
   });
 
@@ -1986,6 +2044,7 @@ class _ClueList extends StatelessWidget {
   final PuzzleDirection selectedDirection;
   final Set<PuzzleClue> correctClues;
   final void Function(PuzzleClue clue, PuzzleDirection direction) onSelect;
+  final VoidCallback onHint;
   final bool enabled;
 
   @override
@@ -2053,6 +2112,20 @@ class _ClueList extends StatelessWidget {
                             : correctForeground,
                         size: 20,
                         semanticLabel: 'సరైన సమాధానం / Correct answer',
+                      )
+                    : isSelected(clue) && enabled
+                    ? IconButton.filled(
+                        key: ValueKey(
+                          'clue-hint-${direction.name}-${clue.number}',
+                        ),
+                        tooltip: 'సూచనలు / Hints',
+                        onPressed: onHint,
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.gold,
+                          foregroundColor: AppColors.ink,
+                          minimumSize: const Size(44, 44),
+                        ),
+                        icon: const Icon(Icons.lightbulb_rounded, size: 22),
                       )
                     : null,
                 enabled: enabled,
