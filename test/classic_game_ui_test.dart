@@ -171,6 +171,21 @@ void main() {
             find.byKey(const ValueKey('answer-hanuman-artwork')),
             reducedMotion ? findsNothing : findsOneWidget,
           );
+          if (!reducedMotion) {
+            await tester.pump(const Duration(milliseconds: 1500));
+            expect(
+              find.byKey(const ValueKey('answer-celebration-popup')),
+              findsOneWidget,
+            );
+            await tester.tap(
+              find.byKey(const ValueKey('answer-celebration-skip')),
+            );
+            await tester.pump();
+            expect(
+              find.byKey(const ValueKey('answer-celebration-popup')),
+              findsNothing,
+            );
+          }
           await tester.pumpAndSettle();
           expect(
             find.byKey(const ValueKey('answer-celebration-popup')),

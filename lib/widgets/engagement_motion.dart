@@ -16,6 +16,7 @@ class AnswerCharacterCelebration extends StatefulWidget {
     this.animate = true,
     this.answerIndex = 0,
     this.englishFollowsHelper = false,
+    this.completion = false,
     super.key,
   }) : assert(answerIndex >= 0);
 
@@ -26,6 +27,14 @@ class AnswerCharacterCelebration extends StatefulWidget {
   /// Kids and Riddles hide the English praise line when English Helper is
   /// off; Classic is always bilingual and keeps it.
   final bool englishFollowsHelper;
+
+  /// Finishing a puzzle or level holds the praise on screen for [holdFor]
+  /// (Hanuman's gesture keeps its normal pace); a tap closes it early.
+  /// Per-answer reactions stay brief so play keeps moving.
+  final bool completion;
+
+  static const beat = Duration(milliseconds: 900);
+  static const holdFor = Duration(milliseconds: 3000);
 
   /// Correct answers alternate these rendered reactions.
   static const gestures = [BalHanumanGesture.wave, BalHanumanGesture.clap];
@@ -38,6 +47,7 @@ class AnswerCharacterCelebration extends StatefulWidget {
 class _AnswerCharacterCelebrationState
     extends State<AnswerCharacterCelebration> {
   final _portal = OverlayPortalController()..show();
+  bool _skipped = false;
 
   @override
   void didChangeDependencies() {
@@ -56,98 +66,108 @@ class _AnswerCharacterCelebrationState
     final gesture =
         AnswerCharacterCelebration.gestures[widget.answerIndex %
             AnswerCharacterCelebration.gestures.length];
+    final total = widget.completion
+        ? AnswerCharacterCelebration.holdFor
+        : AnswerCharacterCelebration.beat;
+    final beatMs = AnswerCharacterCelebration.beat.inMilliseconds;
+    final totalMs = total.inMilliseconds;
     return EngagementTimeline(
-      duration: const Duration(milliseconds: 900),
-      builder: (context, motion) => OverlayPortal(
-        controller: _portal,
-        overlayLocation: OverlayChildLocation.rootOverlay,
-        overlayChildBuilder: (context) => AnimatedBuilder(
-          animation: motion,
-          builder: (context, _) {
-            if (motion.value >= 1) return const SizedBox.shrink();
-            final entrance = Curves.easeOutCubic.transform(
-              (motion.value / 0.18).clamp(0.0, 1.0),
-            );
-            final exit = ((1 - motion.value) / 0.12).clamp(0.0, 1.0);
-            return Positioned.fill(
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: Opacity(
-                    opacity: exit,
-                    child: ColoredBox(
-                      key: const ValueKey('answer-celebration-popup'),
-                      color: Colors.black.withValues(alpha: 0.76 * entrance),
-                      child: SafeArea(
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Transform.scale(
-                                scale: 0.86 + 0.14 * entrance,
-                                child: SizedBox(
-                                  width: 340,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const PremiumTeluguText(
-                                        'శభాష్!',
+      duration: total,
+      builder: (context, motion) {
+        final gestureMotion = widget.completion
+            ? motion.drive(CurveTween(curve: Interval(0, beatMs / totalMs)))
+            : motion;
+        return OverlayPortal(
+          controller: _portal,
+          overlayLocation: OverlayChildLocation.rootOverlay,
+          overlayChildBuilder: (context) => AnimatedBuilder(
+            animation: motion,
+            builder: (context, _) {
+              if (motion.value >= 1 || _skipped) return const SizedBox.shrink();
+              final elapsed = motion.value * totalMs;
+              final entrance = Curves.easeOutCubic.transform(
+                (elapsed / (beatMs * 0.18)).clamp(0.0, 1.0),
+              );
+              final exit = ((totalMs - elapsed) / (beatMs * 0.12)).clamp(
+                0.0,
+                1.0,
+              );
+              final popup = ExcludeSemantics(
+                child: Opacity(
+                  opacity: exit,
+                  child: ColoredBox(
+                    key: const ValueKey('answer-celebration-popup'),
+                    color: Colors.black.withValues(alpha: 0.76 * entrance),
+                    child: SafeArea(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Transform.scale(
+                              scale: 0.86 + 0.14 * entrance,
+                              child: SizedBox(
+                                width: 340,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const PremiumTeluguText(
+                                      'శభాష్!',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 46,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.gold,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black54,
+                                            offset: Offset(0, 3),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    SizedBox.square(
+                                      dimension: 340,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          CustomPaint(
+                                            painter: _AnswerSunburst(
+                                              motion.value,
+                                            ),
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.all(10),
+                                            child: BalHanumanArtwork(
+                                              key: const ValueKey(
+                                                'answer-hanuman-artwork',
+                                              ),
+                                              progress: gestureMotion,
+                                              gesture: gesture,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (showEnglish) ...[
+                                      const SizedBox(height: 12),
+                                      const Text(
+                                        'Well done!',
+                                        key: ValueKey(
+                                          'answer-celebration-english',
+                                        ),
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          fontSize: 46,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.gold,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black54,
-                                              offset: Offset(0, 3),
-                                              blurRadius: 8,
-                                            ),
-                                          ],
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                          decoration: TextDecoration.none,
                                         ),
                                       ),
-                                      const SizedBox(height: 12),
-                                      SizedBox.square(
-                                        dimension: 340,
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            CustomPaint(
-                                              painter: _AnswerSunburst(
-                                                motion.value,
-                                              ),
-                                            ),
-                                            Padding(
-                                              padding: const EdgeInsets.all(10),
-                                              child: BalHanumanArtwork(
-                                                key: const ValueKey(
-                                                  'answer-hanuman-artwork',
-                                                ),
-                                                progress: motion,
-                                                gesture: gesture,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (showEnglish) ...[
-                                        const SizedBox(height: 12),
-                                        const Text(
-                                          'Well done!',
-                                          key: ValueKey(
-                                            'answer-celebration-english',
-                                          ),
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.white,
-                                            decoration: TextDecoration.none,
-                                          ),
-                                        ),
-                                      ],
                                     ],
-                                  ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -157,12 +177,22 @@ class _AnswerCharacterCelebrationState
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
-        child: widget.child,
-      ),
+              );
+              return Positioned.fill(
+                child: widget.completion
+                    ? GestureDetector(
+                        key: const ValueKey('answer-celebration-skip'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _skipped = true),
+                        child: popup,
+                      )
+                    : IgnorePointer(child: popup),
+              );
+            },
+          ),
+          child: widget.child,
+        );
+      },
     );
   }
 }

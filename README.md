@@ -176,7 +176,9 @@ required before release. No competitor artwork, layouts or source are included.
   and English headings, a saved-date label, and a primary Next level action
   above Practice again and Home. Fresh completions in Classic, Daily, Riddles,
   children's activities and Original Practice share the Hanuman popup before
-  their existing completion choices. Reduce Motion skips the popup, and reopening
+  their existing completion choices. Classic, Daily and Riddles level wins hold
+  the శభాష్! popup for about 3 seconds so children can enjoy it; a tap skips
+  it early. Per-answer cheers stay brief. Reduce Motion skips the popup, and reopening
   a saved completion does not replay it. Replay can celebrate again without
   duplicating rewards.
   Next level opens the board immediately after

@@ -1470,6 +1470,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                               ),
                               animate: _freshCompletion,
                               englishFollowsHelper: true,
+                              completion: true,
                               child: _completionBanner(context),
                             ),
                             const SizedBox(height: 16),

@@ -684,7 +684,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
-          child: AnswerCharacterCelebration(child: content),
+          child: AnswerCharacterCelebration(completion: true, child: content),
         );
       },
     );
