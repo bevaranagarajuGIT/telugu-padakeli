@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../services/diagnostics.dart';
 
 import '../app/theme/app_colors.dart';
+import '../core/app_settings_controller.dart';
 import '../core/learning_progress.dart';
 import '../models/riddle.dart';
 import '../services/riddle_repository.dart';
@@ -44,6 +45,11 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   late bool _showJourney;
   final _milestoneKey = GlobalKey();
   final _feedbackKey = GlobalKey();
+
+  /// English Helper (shared app setting); off shows Telugu-only labels.
+  bool _english = true;
+  String _t(String telugu, String english) =>
+      _english ? '$telugu / $english' : telugu;
 
   Riddle get _current => _riddles![_index];
   bool get _replaying => _replayAnswers.isNotEmpty;
@@ -337,9 +343,12 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                             color: Theme.of(context).colorScheme.primary,
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: PremiumTeluguText(
-                              'సాధించిన పొడుపులు మాత్రమే / Solved riddles only',
+                              _t(
+                                'సాధించిన పొడుపులు మాత్రమే',
+                                'Solved riddles only',
+                              ),
                             ),
                           ),
                         ],
@@ -366,7 +375,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                         style: _primaryActionStyle(context),
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.check_rounded),
-                        label: const PremiumTeluguText('పూర్తయింది / Done'),
+                        label: PremiumTeluguText(_t('పూర్తయింది', 'Done')),
                       ),
                     ),
                   ),
@@ -490,6 +499,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
     const label = KidsLearningText.control(
       'సమాధానాల సమీక్ష',
       english: 'Review answers',
+      followsHelper: true,
     );
     if (primary) {
       return FilledButton.icon(
@@ -577,7 +587,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                     const SizedBox(height: 10),
                     Text(
                       '${progress.completedLevelCount} / ${progress.levels.length} '
-                      'స్థాయులు పూర్తి · Levels complete',
+                      'స్థాయులు పూర్తి${_english ? ' · Levels complete' : ''}',
                       key: const ValueKey('riddle-journey-levels'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.onPrimaryContainer,
@@ -664,12 +674,12 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
       RiddleLevel.horizons => Icons.public_rounded,
     };
     final status = !unlocked
-        ? 'ముందరి స్థాయి పూర్తి చేయండి / Complete the previous level'
+        ? _t('ముందరి స్థాయి పూర్తి చేయండి', 'Complete the previous level')
         : done
-        ? 'పూర్తి! / Complete!'
+        ? _t('పూర్తి!', 'Complete!')
         : count > 0
-        ? 'కొనసాగిద్దాం! / Continue'
-        : 'మొదలుపెడదాం! / Let’s begin';
+        ? _t('కొనసాగిద్దాం!', 'Continue')
+        : _t('మొదలుపెడదాం!', 'Let’s begin');
     return OutlinedButton(
       key: ValueKey('riddle-level-${level.name}'),
       onPressed: unlocked ? () => _openLevel(level) : null,
@@ -724,12 +734,13 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                     ),
-                    Text(
-                      level.englishTitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface,
+                    if (_english)
+                      Text(
+                        level.englishTitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface,
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 6),
                     Text(
                       '$count / ${group.length} · $status',
@@ -807,18 +818,20 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          _replaying
-              ? 'Replay complete!'
-              : complete
-              ? 'Collection complete!'
-              : 'Level complete!',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+        if (_english) ...[
+          const SizedBox(height: 6),
+          Text(
+            _replaying
+                ? 'Replay complete!'
+                : complete
+                ? 'Collection complete!'
+                : 'Level complete!',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 8),
         SpecialAchievementCelebration(
           key: const ValueKey('riddle-completion-motion'),
@@ -849,7 +862,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
           ),
           onPressed: () => _playAgain(riddle),
           icon: const Icon(Icons.replay_rounded),
-          label: const PremiumTeluguText('మళ్లీ ఆడుదాం / Play again'),
+          label: PremiumTeluguText(_t('మళ్లీ ఆడుదాం', 'Play again')),
         ),
       ],
     );
@@ -868,6 +881,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
       label: const KidsLearningText.control(
         'తరువాతి స్థాయి',
         english: 'Next level',
+        followsHelper: true,
       ),
     );
   }
@@ -903,8 +917,8 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
             ),
             PremiumTeluguText(
               golden
-                  ? 'శభాష్! మొదటి సారే! 🎉 / First try!'
-                  : 'భలే! కనిపెట్టేశావు! 🎉 / Correct!',
+                  ? _t('శభాష్! మొదటి సారే! 🎉', 'First try!')
+                  : _t('భలే! కనిపెట్టేశావు! 🎉', 'Correct!'),
               key: const ValueKey('riddle-correct'),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge?.copyWith(
@@ -1011,10 +1025,12 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
     final tried = (_record(riddle)['tried'] as List).length;
     final hinted = _record(riddle)['hint'] == true;
     const nudges = [
-      'దగ్గరికి వచ్చావు! మళ్లీ చదువు 🤔\nSo close! Read it again.',
-      'ఊహూ… ఇంకొక్కసారి ఆలోచించు!\nNot quite. Think once more!',
-      'పర్లేదు! మిగిలిన వాటిలో ఉంది 😊\nIt is one of the others!',
+      ('దగ్గరికి వచ్చావు! మళ్లీ చదువు 🤔', 'So close! Read it again.'),
+      ('ఊహూ… ఇంకొక్కసారి ఆలోచించు!', 'Not quite. Think once more!'),
+      ('పర్లేదు! మిగిలిన వాటిలో ఉంది 😊', 'It is one of the others!'),
     ];
+    final (nudgeTelugu, nudgeEnglish) =
+        nudges[max(0, tried - 1) % nudges.length];
     final bubble = Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
@@ -1066,7 +1082,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
             _nudge(
               context,
               icon: '🦜',
-              text: nudges[(tried - 1) % nudges.length],
+              text: _english ? '$nudgeTelugu\n$nudgeEnglish' : nudgeTelugu,
               key: const ValueKey('riddle-try-again'),
             ),
           ],
@@ -1175,11 +1191,12 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          Text(
-            'Your turn: ask your family!',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
-          ),
+          if (_english)
+            Text(
+              'Your turn: ask your family!',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(14),
@@ -1215,7 +1232,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
             ),
             onPressed: () => _shareRiddle(riddle),
             icon: const Icon(Icons.share_rounded),
-            label: const PremiumTeluguText('కుటుంబానికి పంపు / Share'),
+            label: PremiumTeluguText(_t('కుటుంబానికి పంపు', 'Share')),
           ),
         ],
       ),
@@ -1251,11 +1268,30 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
     leading: backToLevels
         ? IconButton(
             key: const ValueKey('riddle-levels-back'),
-            tooltip: 'స్థాయులు / Levels',
+            tooltip: _t('స్థాయులు', 'Levels'),
             onPressed: _showLevels,
             icon: const Icon(Icons.arrow_back_rounded),
           )
         : null,
+    actions: [
+      IconButton(
+        key: const ValueKey('riddle-english-helper'),
+        // Kept bilingual in both states so a non-Telugu reader can always
+        // find the switch that turns English back on.
+        tooltip: _english
+            ? 'ఇంగ్లీష్ సహాయం దాచు / Hide English help'
+            : 'ఇంగ్లీష్ సహాయం చూపు / Show English help',
+        isSelected: _english,
+        style: IconButton.styleFrom(
+          backgroundColor: _english
+              ? Colors.white.withValues(alpha: 0.22)
+              : null,
+        ),
+        onPressed: () =>
+            context.read<AppSettingsController>().setEnglishHelper(!_english),
+        icon: const Icon(Icons.translate_rounded),
+      ),
+    ],
     toolbarHeight:
         (MediaQuery.textScalerOf(
                       context,
@@ -1278,6 +1314,9 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   @override
   Widget build(BuildContext context) {
     final storage = context.watch<LearningProgress?>();
+    _english = context.select<AppSettingsController?, bool>(
+      (settings) => settings?.englishHelper ?? true,
+    );
     final theme = Theme.of(context);
     final riddles = _riddles;
     final riddle = riddles == null ? null : _current;
@@ -1311,8 +1350,8 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                         FilledButton(
                           key: const ValueKey('riddles-retry'),
                           onPressed: _load,
-                          child: const PremiumTeluguText(
-                            'మళ్లీ ప్రయత్నించండి / Retry',
+                          child: PremiumTeluguText(
+                            _t('మళ్లీ ప్రయత్నించండి', 'Retry'),
                           ),
                         ),
                       ],
@@ -1347,6 +1386,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                                 'riddle-completion-${riddle.level.name}-$_replayRound',
                               ),
                               animate: _freshCompletion,
+                              englishFollowsHelper: true,
                               child: _completionBanner(context),
                             ),
                             const SizedBox(height: 16),
@@ -1372,7 +1412,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                                     ),
                                     if (_replaying)
                                       PremiumTeluguText(
-                                        'సాధన ఆట / Practice round',
+                                        _t('సాధన ఆట', 'Practice round'),
                                         key: const ValueKey(
                                           'riddle-replay-status',
                                         ),
@@ -1412,8 +1452,8 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                                     ),
                                     onPressed: () => _hint(riddle!),
                                     icon: const Text('🦜'),
-                                    label: const PremiumTeluguText(
-                                      'చెవిలో చెప్పు / Hint',
+                                    label: PremiumTeluguText(
+                                      _t('చెవిలో చెప్పు', 'Hint'),
                                     ),
                                   ),
                               ],
@@ -1432,8 +1472,8 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                                   key: const ValueKey('riddle-next'),
                                   style: _primaryActionStyle(context),
                                   onPressed: () => _next(riddle!),
-                                  child: const PremiumTeluguText(
-                                    'తరువాతి పొడుపు ➜ / Next',
+                                  child: PremiumTeluguText(
+                                    _t('తరువాతి పొడుపు ➜', 'Next'),
                                   ),
                                 ),
                             ],

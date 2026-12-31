@@ -23,8 +23,8 @@ class AnswerCharacterCelebration extends StatefulWidget {
   final bool animate;
   final int answerIndex;
 
-  /// Kids screens hide the English praise line when English Helper is off;
-  /// Classic and Riddles are always bilingual and keep it.
+  /// Kids and Riddles hide the English praise line when English Helper is
+  /// off; Classic is always bilingual and keeps it.
   final bool englishFollowsHelper;
 
   /// Correct answers alternate these rendered reactions.

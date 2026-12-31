@@ -115,6 +115,26 @@ void main() {
     );
   });
 
+  testWidgets('Riddles labels follow the English Helper toggle', (
+    tester,
+  ) async {
+    final saved = LearningProgress(MemoryLearningStore(), autoSave: false);
+    addTearDown(saved.dispose);
+    final riddle = riddles.first;
+    await _mount(tester, saved, repository: _Repository([riddle]));
+    final wrong = riddle.choices.firstWhere((c) => c != riddle.answer);
+    await _tap(tester, 'riddle-choice-$wrong');
+    expect(find.text('చెవిలో చెప్పు'), findsOneWidget);
+    expect(find.textContaining('Hint'), findsNothing);
+    expect(find.textContaining('So close'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('riddle-english-helper')));
+    await tester.pumpAndSettle();
+    expect(find.text('చెవిలో చెప్పు / Hint'), findsOneWidget);
+    expect(find.textContaining('So close'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final reducedMotion in [false, true]) {
     testWidgets(
       'Riddle completion celebrates only fresh rounds reducedMotion=$reducedMotion',

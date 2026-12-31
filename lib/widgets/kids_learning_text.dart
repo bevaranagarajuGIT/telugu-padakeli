@@ -15,8 +15,8 @@ class KidsLearningText extends StatelessWidget {
   }) : _isControl = false;
 
   /// A button/navigation label. By default the English line is always shown
-  /// (Home, Classic, Riddles, Writing and Progress stay bilingual). Kids and
-  /// Practice pass [followsHelper] so their controls are Telugu-only while
+  /// (Home, Classic, Writing and Progress stay bilingual). Kids, Practice and
+  /// Riddles pass [followsHelper] so their controls are Telugu-only while
   /// English Helper is off.
   const KidsLearningText.control(
     this.telugu, {

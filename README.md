@@ -385,8 +385,9 @@ scrollable trail. Completed stops show a star and can be replayed; kids can
 also jump ahead without unlocking stops. Existing saves and star rules are
 unchanged.
 
-The translate button in any Kids round toggles English Helper without
-leaving the question. English appears alongside Telugu, not in place of it.
+The translate button in any Kids round, and in Riddles, toggles English Helper
+without leaving the question. English appears alongside Telugu, not in place of
+it; with Helper off, Riddles labels and parrot nudges are Telugu-only.
 Results show the collected star total; the star pops only on the first clear.
 Replays show the same total without another reward.
 
