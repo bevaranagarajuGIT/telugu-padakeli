@@ -50,6 +50,7 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
   bool _english = true;
   String _t(String telugu, String english) =>
       _english ? '$telugu / $english' : telugu;
+  RiddleEnglish? _englishOf(Riddle riddle) => _english ? riddle.english : null;
 
   Riddle get _current => _riddles![_index];
   bool get _replaying => _replayAnswers.isNotEmpty;
@@ -434,11 +435,18 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                 _numberBadge(context, _riddles!.indexOf(riddle) + 1),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: PremiumTeluguText(
-                    riddle.question,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PremiumTeluguText(
+                        riddle.question,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (_englishOf(riddle) case final english?)
+                        _englishLine(context, english.question),
+                    ],
                   ),
                 ),
               ],
@@ -450,7 +458,10 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: PremiumTeluguText(
-                    riddle.answer,
+                    switch (_englishOf(riddle)?.words[riddle.answer]) {
+                      final word? => '${riddle.answer} · $word',
+                      null => riddle.answer,
+                    },
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: scheme.primary,
                       fontWeight: FontWeight.w700,
@@ -464,6 +475,8 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
               riddle.explanation,
               style: theme.textTheme.bodyMedium,
             ),
+            if (_englishOf(riddle) case final english?)
+              _englishLine(context, english.explanation),
           ],
         ),
       ),
@@ -933,12 +946,24 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                 color: AppColors.gold,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: PremiumTeluguText(
-                riddle.answer,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w900,
-                ),
+              child: Column(
+                children: [
+                  PremiumTeluguText(
+                    riddle.answer,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  if (_englishOf(riddle)?.words[riddle.answer] case final word?)
+                    Text(
+                      word,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 10),
@@ -950,12 +975,21 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
                 color: const Color(0xFF33405C),
               ),
             ),
+            if (_englishOf(riddle) case final english?)
+              _englishLine(
+                context,
+                english.explanation,
+                color: const Color(0xFF33405C),
+                center: true,
+                key: const ValueKey('riddle-explanation-english'),
+              ),
             const SizedBox(height: 10),
             PremiumTeluguText(
               golden
-                  ? '✨ బంగారు మామిడి పండు నీ బుట్టలో!'
-                  : '🥭 మామిడి పండు నీ బుట్టలో!',
+                  ? _t('✨ బంగారు మామిడి పండు నీ బుట్టలో!', 'Golden mango!')
+                  : _t('🥭 మామిడి పండు నీ బుట్టలో!', 'A mango for you!'),
               key: const ValueKey('riddle-mango-earned'),
+              textAlign: TextAlign.center,
               style: theme.textTheme.titleSmall?.copyWith(
                 color: AppColors.deepOrange,
                 fontWeight: FontWeight.w800,
@@ -966,6 +1000,25 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
       ),
     );
   }
+
+  Widget _englishLine(
+    BuildContext context,
+    String text, {
+    Color? color,
+    bool center = false,
+    Key? key,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Text(
+      text,
+      key: key,
+      textAlign: center ? TextAlign.center : TextAlign.start,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+        fontStyle: FontStyle.italic,
+      ),
+    ),
+  );
 
   Widget _basket(BuildContext context, List<Riddle> group) {
     final filled = group.where(_answered).length;
@@ -1068,12 +1121,26 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
+          if (_englishOf(riddle) case final english?) ...[
+            const SizedBox(height: 6),
+            Text(
+              english.question,
+              key: const ValueKey('riddle-question-english'),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
           if (hinted && !_answered(riddle)) ...[
             const SizedBox(height: 10),
             _nudge(
               context,
               icon: '🤫',
-              text: riddle.hint,
+              text: switch (_englishOf(riddle)) {
+                final english? => '${riddle.hint}\n${english.hint}',
+                null => riddle.hint,
+              },
               key: const ValueKey('riddle-hint-text'),
             ),
           ],
@@ -1204,13 +1271,24 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
               color: const Color(0xFFE3F7EF),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: PremiumTeluguText(
-              riddle.question,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Column(
+              children: [
+                PremiumTeluguText(
+                  riddle.question,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (_englishOf(riddle) case final english?)
+                  _englishLine(
+                    context,
+                    english.question,
+                    color: const Color(0xFF33405C),
+                    center: true,
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 6),
@@ -1244,7 +1322,12 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
       await SharePlus.instance.share(
         ShareParams(
           text:
-              '🦜 పొడుపు కథ!\n${riddle.question}\n\nచెప్పుకోండి చూద్దాం! — తెలుగు పదకేళి',
+              '🦜 పొడుపు కథ!\n${riddle.question}\n'
+              '${switch (_englishOf(riddle)) {
+                final english? => '(${english.question})\n',
+                null => '',
+              }}'
+              '\nచెప్పుకోండి చూద్దాం! — తెలుగు పదకేళి',
         ),
       );
     } on Exception catch (error, stack) {
@@ -1534,13 +1617,28 @@ class _RiddlesScreenState extends State<RiddlesScreen> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          PremiumTeluguText(
-            choice,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w800,
-            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PremiumTeluguText(
+                choice,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (_englishOf(riddle)?.words[choice] case final word?)
+                Text(
+                  word,
+                  key: ValueKey('riddle-choice-english-$choice'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
           ),
           if (correct || tried)
             Positioned(

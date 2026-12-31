@@ -387,7 +387,10 @@ unchanged.
 
 The translate button in any Kids round, and in Riddles, toggles English Helper
 without leaving the question. English appears alongside Telugu, not in place of
-it; with Helper off, Riddles labels and parrot nudges are Telugu-only.
+it; with Helper off, Riddles labels and parrot nudges are Telugu-only. With it
+on, Riddles also show an English translation of each riddle, hint, answer
+choice and explanation (`assets/data/riddles_en.json`, keyed by riddle id and
+kept outside save signatures).
 Results show the collected star total; the star pops only on the first clear.
 Replays show the same total without another reward.
 

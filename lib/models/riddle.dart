@@ -170,6 +170,22 @@ class RiddleProgress {
       levels.takeWhile((item) => item != level).every(isLevelComplete);
 }
 
+class RiddleEnglish {
+  const RiddleEnglish({
+    required this.question,
+    required this.hint,
+    required this.explanation,
+    this.words = const {},
+  });
+
+  final String question;
+  final String hint;
+  final String explanation;
+
+  /// English meaning of each Telugu choice.
+  final Map<String, String> words;
+}
+
 class Riddle {
   const Riddle({
     required this.id,
@@ -179,6 +195,7 @@ class Riddle {
     required this.hint,
     required this.explanation,
     this.level = RiddleLevel.spark,
+    this.english,
   });
 
   final String id;
@@ -188,6 +205,20 @@ class Riddle {
   final String hint;
   final String explanation;
   final RiddleLevel level;
+
+  /// Optional translation for English Helper; not part of [signature].
+  final RiddleEnglish? english;
+
+  Riddle withEnglish(RiddleEnglish? english) => Riddle(
+    id: id,
+    question: question,
+    answer: answer,
+    choices: choices,
+    hint: hint,
+    explanation: explanation,
+    level: level,
+    english: english,
+  );
 
   // Level placement must not invalidate previously saved answer signatures.
   String get signature => _signature(question, hint);

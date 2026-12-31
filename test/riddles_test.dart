@@ -127,11 +127,24 @@ void main() {
     expect(find.text('చెవిలో చెప్పు'), findsOneWidget);
     expect(find.textContaining('Hint'), findsNothing);
     expect(find.textContaining('So close'), findsNothing);
+    expect(find.byKey(const ValueKey('riddle-question-english')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('riddle-english-helper')));
     await tester.pumpAndSettle();
     expect(find.text('చెవిలో చెప్పు / Hint'), findsOneWidget);
     expect(find.textContaining('So close'), findsOneWidget);
+    expect(find.text(riddle.english!.question), findsOneWidget);
+    for (final choice in riddle.choices) {
+      expect(
+        find.text(riddle.english!.words[choice]!, skipOffstage: false),
+        findsOneWidget,
+      );
+    }
+    await _tap(tester, 'riddle-choice-${riddle.answer}');
+    expect(
+      find.byKey(const ValueKey('riddle-explanation-english')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
