@@ -1945,6 +1945,7 @@ void main() {
     'direction switching does not skip an incorrect shared first letter',
     (tester) async {
       await _open(tester);
+      await _tap(tester, find.byKey(const ValueKey('akshara-show-all')));
       final puzzle = _puzzles.first;
       final shared = puzzle
           .cellsForClue(puzzle.acrossClues.first, PuzzleDirection.across)
@@ -2180,6 +2181,20 @@ void main() {
       await _tap(tester, find.byKey(ValueKey('clue-hint-down-${open.number}')));
       await tester.pumpAndSettle();
       expect(find.byType(ClassicHintsSheet), findsOneWidget);
+      expect(open.hint?.trim(), isNotEmpty);
+      {
+        await tester.tap(find.byKey(const ValueKey('hint-basic')));
+        await tester.pumpAndSettle();
+        final simple = find.byKey(ValueKey('clue-simple-down-${open.number}'));
+        expect(simple, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('clue-down-${open.number}')),
+            matching: find.textContaining(open.hint!.trim()),
+          ),
+          findsOneWidget,
+        );
+      }
       expect(tester.takeException(), isNull);
     },
   );

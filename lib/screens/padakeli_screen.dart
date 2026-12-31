@@ -65,9 +65,9 @@ class _PadakeliScreenState extends State<PadakeliScreen>
   bool _completionDialogOpen = false;
   final _incorrectCells = <int>{};
   int _hintCount = 0;
+  final Set<String> _shownSimpleClues = {};
   bool _resetDialogOpen = false;
   bool _reviewOpen = false;
-  final _random = Random();
   int? _suggestionCell;
   int? _suggestionPuzzleId;
   List<String>? _suggestions;
@@ -271,6 +271,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       _completionDialogOpen = false;
       _incorrectCells.clear();
       _hintCount = 0;
+      _shownSimpleClues.clear();
       _selectedDirection = PuzzleDirection.across;
       _selectedClue =
           puzzle.acrossClues.firstOrNull ?? puzzle.downClues.firstOrNull;
@@ -594,9 +595,11 @@ class _PadakeliScreenState extends State<PadakeliScreen>
             : () {
                 Navigator.of(sheetContext).pop();
                 if (!mounted || !identical(puzzle, _puzzle)) return;
+                final key = '${_selectedDirection.name}-${clue.number}';
+                if (_shownSimpleClues.contains(key)) return;
                 setState(() {
                   _hintCount++;
-                  _message = clue.hint;
+                  _shownSimpleClues.add(key);
                 });
                 _persist();
               },
@@ -991,6 +994,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
       _isComplete = false;
       _incorrectCells.clear();
       _hintCount = 0;
+      _shownSimpleClues.clear();
       _selectedCellIndex = _selectedCells.firstOrNull;
     });
     _persist();
@@ -1229,7 +1233,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
             selected % puzzle.gridSize,
           ),
           puzzleAksharas: needed.keys.where((a) => !retired.contains(a)),
-          random: _random,
+          random: Random(puzzle.id * 1000 + selected),
         );
       }
       if (!_showAllLetters) suggestions = _suggestions;
@@ -1375,6 +1379,7 @@ class _PadakeliScreenState extends State<PadakeliScreen>
           correctClues: correctClues,
           onSelect: _selectClue,
           onHint: _showHints,
+          shownSimpleClues: _shownSimpleClues,
           enabled: !_isComplete && _selectedCellIndex != null,
         ),
         const SizedBox(height: 16),
@@ -2035,9 +2040,11 @@ class _ClueList extends StatelessWidget {
     required this.correctClues,
     required this.onSelect,
     required this.onHint,
+    required this.shownSimpleClues,
     required this.enabled,
   });
 
+  final Set<String> shownSimpleClues;
   final List<PuzzleClue> clues;
   final PuzzleDirection direction;
   final PuzzleClue? selectedClue;
@@ -2148,6 +2155,53 @@ class _ClueList extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                subtitle:
+                    shownSimpleClues.contains(
+                          '${direction.name}-${clue.number}',
+                        ) &&
+                        (clue.hint?.trim().isNotEmpty ?? false)
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Container(
+                          key: ValueKey(
+                            'clue-simple-${direction.name}-${clue.number}',
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2, right: 6),
+                                child: Icon(
+                                  Icons.lightbulb_rounded,
+                                  size: 18,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  clue.hint!.trim(),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.ink,
+                                    fontFamily: PremiumTeluguText.fontFamily,
+                                    fontFamilyFallback: const ['Roboto'],
+                                    height: PremiumTeluguText.lineHeight,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : null,
                 onTap: enabled ? () => onSelect(clue, direction) : null,
               ),
           ],
