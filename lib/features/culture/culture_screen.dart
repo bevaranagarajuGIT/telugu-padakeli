@@ -233,32 +233,35 @@ class _CultureScreenState extends State<CultureScreen> {
       width: largeText ? 76 : 94,
       child: CultureArtwork(topic: topic),
     );
-    return ActivitySelectionCard(
-      key: ValueKey('culture-topic-${topic.name}'),
-      top: top,
-      bottom: bottom,
-      onTap: () => _navigate(topic),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: largeText
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  illustration,
-                  const SizedBox(height: 8),
-                  text,
-                  const Icon(Icons.arrow_forward_rounded),
-                ],
-              )
-            : Row(
-                children: [
-                  illustration,
-                  const SizedBox(width: 16),
-                  Expanded(child: text),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right_rounded),
-                ],
-              ),
+    return Semantics(
+      button: true,
+      child: ActivitySelectionCard(
+        key: ValueKey('culture-topic-${topic.name}'),
+        top: top,
+        bottom: bottom,
+        onTap: () => _navigate(topic),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: largeText
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    illustration,
+                    const SizedBox(height: 8),
+                    text,
+                    const Icon(Icons.arrow_forward_rounded),
+                  ],
+                )
+              : Row(
+                  children: [
+                    illustration,
+                    const SizedBox(width: 16),
+                    Expanded(child: text),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+        ),
       ),
     );
   }

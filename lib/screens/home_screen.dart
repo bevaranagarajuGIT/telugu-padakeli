@@ -407,80 +407,83 @@ class HomeScreen extends StatelessWidget {
             )
           : BorderSide.none,
     );
-    return Material(
-      key: ValueKey(keyName),
-      color: fill,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: riddles
-            ? const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF009F89), Color(0xFF007D65)],
-                  stops: [0, 0.5],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              )
-            : null,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: shape,
-          child: Padding(
-            padding: EdgeInsets.all(compact ? 10 : 12),
-            child: Row(
-              children: [
-                if (riddles)
-                  ExcludeSemantics(
-                    child: SizedBox(
-                      key: const ValueKey('home-riddles-artwork'),
-                      width: 96,
-                      height: 76,
-                      child: Image.asset(
-                        artwork,
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                        cacheWidth: 288,
+    return Semantics(
+      button: true,
+      child: Material(
+        key: ValueKey(keyName),
+        color: fill,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: riddles
+              ? const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF009F89), Color(0xFF007D65)],
+                    stops: [0, 0.5],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                )
+              : null,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: shape,
+            child: Padding(
+              padding: EdgeInsets.all(compact ? 10 : 12),
+              child: Row(
+                children: [
+                  if (riddles)
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        key: const ValueKey('home-riddles-artwork'),
+                        width: 96,
+                        height: 76,
+                        child: Image.asset(
+                          artwork,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                          cacheWidth: 288,
+                        ),
                       ),
+                    )
+                  else
+                    Image.asset(
+                      artwork,
+                      width: 34,
+                      height: 38,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                      cacheWidth: 102,
                     ),
-                  )
-                else
-                  Image.asset(
-                    artwork,
-                    width: 34,
-                    height: 38,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                    cacheWidth: 102,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: KidsLearningText.control(
+                      title,
+                      english: english,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: ink,
+                        fontSize:
+                            (theme.textTheme.bodyLarge?.fontSize ?? 16) *
+                            (compact ? 0.875 : 1.25),
+                        fontWeight: FontWeight.w700,
+                      ),
+                      englishStyle:
+                          (compact
+                                  ? theme.textTheme.bodySmall
+                                  : theme.textTheme.bodyLarge)
+                              ?.copyWith(color: ink, fontFamily: 'Roboto'),
+                    ),
                   ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: KidsLearningText.control(
-                    title,
-                    english: english,
-                    style: theme.textTheme.titleMedium?.copyWith(
+                  ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
                       color: ink,
-                      fontSize:
-                          (theme.textTheme.bodyLarge?.fontSize ?? 16) *
-                          (compact ? 0.875 : 1.25),
-                      fontWeight: FontWeight.w700,
+                      size: compact ? 18 : 26,
                     ),
-                    englishStyle:
-                        (compact
-                                ? theme.textTheme.bodySmall
-                                : theme.textTheme.bodyLarge)
-                            ?.copyWith(color: ink, fontFamily: 'Roboto'),
-                  ),
-                ),
-                ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: ink,
-                    size: compact ? 18 : 26,
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
